@@ -12,14 +12,16 @@
       color: #fff; touch-action: none;
     }
 
-    /* Adjustable Robot Stage (Fits inside 3D-print cutout & keeps glow inside bounds) */
+    /* Adjustable Robot Stage */
     #robotStage {
+      --ui-scale: 1;
       position: fixed;
       left: 0%; top: 0%; width: 100%; height: 100%;
       background: #000; overflow: hidden;
+      will-change: transform;
     }
     #robotStage.punch-shake {
-      animation: punchShake 0.46s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      animation: punchShake 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
     @keyframes punchShake {
       0%, 100% { transform: translate(0, 0) rotate(0deg); }
@@ -32,9 +34,9 @@
 
     canvas#face {
       display: block; width: 100%; height: 100%;
-      transition: opacity 0.28s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+      transition: opacity 0.25s ease, transform 0.4s ease, filter 0.4s ease;
     }
-    #robotStage.answer-open canvas#face { transform: scale(0.92); filter: blur(14px) brightness(0.32); }
+    #robotStage.answer-open canvas#face { transform: scale(0.93); filter: brightness(0.24); }
     #robotStage.bj-open canvas#face { opacity: 0; pointer-events: none; }
 
     canvas#crackOverlay {
@@ -45,24 +47,24 @@
     /* Flashing Boundary Glow inside #robotStage */
     #edgeGlow {
       position: absolute; inset: 0; pointer-events: none; z-index: 26;
-      transition: box-shadow 0.25s ease;
+      transition: box-shadow 0.2s ease;
     }
     #edgeGlow.listening { animation: edgeFlashListen 0.85s ease-in-out infinite alternate; }
     #edgeGlow.speak-mode { animation: edgeFlashSpeak 1.35s ease-in-out infinite alternate; }
     #edgeGlow.speaking { animation: edgeFlashSpeaking 0.45s ease-in-out infinite alternate; }
-    #edgeGlow.impact { box-shadow: inset 0 0 70px 20px rgba(255, 65, 65, 0.95); }
+    #edgeGlow.impact { box-shadow: inset 0 0 65px 18px rgba(255, 65, 65, 0.95); }
 
     @keyframes edgeFlashListen {
-      0%   { box-shadow: inset 0 0 18px 3px rgba(0, 240, 255, 0.35), inset 0 0 46px 6px rgba(0, 140, 255, 0.16); }
-      100% { box-shadow: inset 0 0 42px 10px rgba(0, 248, 255, 0.96), inset 0 0 88px 18px rgba(0, 150, 255, 0.52); }
+      0%   { box-shadow: inset 0 0 14px 2px rgba(0, 240, 255, 0.35), inset 0 0 36px 5px rgba(0, 140, 255, 0.16); }
+      100% { box-shadow: inset 0 0 34px 8px rgba(0, 248, 255, 0.96), inset 0 0 68px 14px rgba(0, 150, 255, 0.5); }
     }
     @keyframes edgeFlashSpeak {
-      0%   { box-shadow: inset 0 0 16px 3px rgba(0, 240, 255, 0.26), inset 0 0 42px 6px rgba(135, 90, 255, 0.18); }
-      100% { box-shadow: inset 0 0 36px 9px rgba(0, 240, 255, 0.72), inset 0 0 75px 14px rgba(160, 85, 255, 0.44); }
+      0%   { box-shadow: inset 0 0 12px 2px rgba(0, 240, 255, 0.26), inset 0 0 32px 5px rgba(135, 90, 255, 0.18); }
+      100% { box-shadow: inset 0 0 28px 7px rgba(0, 240, 255, 0.72), inset 0 0 58px 12px rgba(160, 85, 255, 0.44); }
     }
     @keyframes edgeFlashSpeaking {
-      0%   { box-shadow: inset 0 0 22px 5px rgba(0, 240, 255, 0.42), inset 0 0 54px 10px rgba(170, 80, 255, 0.25); }
-      100% { box-shadow: inset 0 0 48px 12px rgba(0, 255, 235, 0.95), inset 0 0 96px 20px rgba(190, 85, 255, 0.58); }
+      0%   { box-shadow: inset 0 0 16px 4px rgba(0, 240, 255, 0.42), inset 0 0 40px 8px rgba(170, 80, 255, 0.25); }
+      100% { box-shadow: inset 0 0 38px 10px rgba(0, 255, 235, 0.95), inset 0 0 74px 15px rgba(190, 85, 255, 0.58); }
     }
 
     /* Hidden background camera video */
@@ -70,191 +72,188 @@
       position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: -10px; top: -10px;
     }
 
-    /* Top Voice Activity Indicator */
+    /* Top Voice Activity Indicator (Scales with stage!) */
     #voiceBar {
-      position: absolute; top: 10px; left: 50%; transform: translateX(-50%) translateY(-16px);
-      display: flex; align-items: center; gap: 5px; min-height: 34px; padding: 6px 14px;
-      background: rgba(10, 22, 30, 0.88); border: 1px solid rgba(0, 240, 255, 0.34);
+      position: absolute; top: calc(8px * var(--ui-scale)); left: 50%; transform: translateX(-50%) translateY(-14px);
+      display: flex; align-items: center; gap: calc(4px * var(--ui-scale));
+      min-height: calc(28px * var(--ui-scale)); padding: calc(4px * var(--ui-scale)) calc(11px * var(--ui-scale));
+      background: rgba(10, 22, 30, 0.9); border: 1px solid rgba(0, 240, 255, 0.34);
       border-radius: 999px; opacity: 0; pointer-events: none; z-index: 25;
-      transition: all 0.22s ease; max-width: 78%; backdrop-filter: blur(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease; max-width: 76%;
     }
     #voiceBar.active { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .vbar { width: 3.5px; height: 7px; border-radius: 4px; flex-shrink: 0; background: #00f0ff; box-shadow: 0 0 6px #00f0ff; transition: height 0.08s ease; }
-    #heardText { font-size: 12px; color: #ccf8ff; margin-left: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw; }
+    .vbar { width: max(2px, calc(3.5px * var(--ui-scale))); height: 6px; border-radius: 4px; flex-shrink: 0; background: #00f0ff; }
+    #heardText { font-size: max(10px, calc(12px * var(--ui-scale))); color: #ccf8ff; margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52vw; }
 
     /* Compact RPS Status Pill */
     #rpsStatusPill {
-      position: absolute; top: 50px; left: 50%; transform: translateX(-50%) scale(0.94);
-      z-index: 19; padding: 6px 14px; border-radius: 999px;
-      background: rgba(10, 22, 32, 0.88); border: 1px solid rgba(0, 240, 255, 0.42);
-      backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
-      font-size: clamp(11px, 2.8vw, 13.5px); font-weight: 700; color: #e8fcff; text-align: center;
-      opacity: 0; pointer-events: none; transition: all 0.2s ease; white-space: nowrap; max-width: 90%;
-      overflow: hidden; text-overflow: ellipsis;
+      position: absolute; top: calc(42px * var(--ui-scale)); left: 50%; transform: translateX(-50%) scale(0.95);
+      z-index: 19; padding: calc(5px * var(--ui-scale)) calc(12px * var(--ui-scale)); border-radius: 999px;
+      background: rgba(10, 22, 32, 0.9); border: 1px solid rgba(0, 240, 255, 0.42);
+      font-size: max(10px, calc(13px * var(--ui-scale))); font-weight: 700; color: #e8fcff; text-align: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis;
     }
     #rpsStatusPill.active { opacity: 1; transform: translateX(-50%) scale(1); }
 
-    /* Bottom Small Window: Tire Movement + Single Cozmo Hand + Fixed Servo Degrees */
+    /* Bottom Small Window: Tire Movement + Single Cozmo Hand + Fixed Servo Degrees (Scales proportionally!) */
     #chassisWindow {
-      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-      width: min(296px, 90%); height: clamp(72px, 19%, 92px);
-      border-radius: 18px;
-      background: linear-gradient(160deg, rgba(12, 24, 34, 0.84), rgba(5, 10, 15, 0.92));
+      position: absolute; bottom: max(5px, calc(8px * var(--ui-scale))); left: 50%; transform: translateX(-50%);
+      width: min(calc(280px * var(--ui-scale)), 88%);
+      height: min(calc(82px * var(--ui-scale)), 21%);
+      border-radius: max(10px, calc(16px * var(--ui-scale)));
+      background: rgba(8, 18, 26, 0.88);
       border: 1px solid rgba(0, 240, 255, 0.28);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       z-index: 15; pointer-events: none; overflow: hidden;
-      transition: opacity 0.28s ease, transform 0.28s ease;
+      transition: opacity 0.24s ease;
     }
     #robotStage.answer-open #chassisWindow,
-    #robotStage.bj-open #chassisWindow { opacity: 0; pointer-events: none; }
+    #robotStage.bj-open #chassisWindow { opacity: 0; }
     canvas#chassisCanvas { width: 100%; height: 100%; display: block; }
 
-    /* Fullscreen Voice-Only Blackjack Screen (Hides Robot Face Completely!) */
+    /* Fullscreen Voice-Only Blackjack Screen (Scales with --ui-scale) */
     #bjScreen {
       position: absolute; inset: 0; z-index: 22;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: clamp(10px, 3vw, 18px);
+      padding: calc(14px * var(--ui-scale));
       background: radial-gradient(circle at center, #082321 0%, #02080a 85%);
-      opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
+      opacity: 0; pointer-events: none; transition: opacity 0.24s ease;
     }
     #bjScreen.active { opacity: 1; }
     .bj-header {
       display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid rgba(0, 240, 255, 0.16); padding-bottom: 6px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.16); padding-bottom: calc(5px * var(--ui-scale));
     }
-    .bj-title { font-size: clamp(13px, 3.3vw, 16px); font-weight: 800; letter-spacing: 0.8px; color: #6eeeff; }
-    .bj-score { font-size: clamp(11px, 2.7vw, 13px); color: rgba(255, 255, 255, 0.8); font-weight: 600; }
+    .bj-title { font-size: max(11px, calc(15px * var(--ui-scale))); font-weight: 800; color: #6eeeff; }
+    .bj-score { font-size: max(10px, calc(12px * var(--ui-scale))); color: rgba(255, 255, 255, 0.8); font-weight: 600; }
 
     .bj-board {
-      flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; padding: 4px 0;
+      flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: calc(5px * var(--ui-scale)); padding: 2px 0;
     }
-    .bj-zone { display: flex; flex-direction: column; gap: 5px; }
+    .bj-zone { display: flex; flex-direction: column; gap: calc(4px * var(--ui-scale)); }
     .bj-zone-label {
       display: flex; justify-content: space-between;
-      font-size: clamp(10px, 2.5vw, 12px); font-weight: 700; color: rgba(210, 245, 255, 0.82); text-transform: uppercase;
+      font-size: max(9px, calc(11px * var(--ui-scale))); font-weight: 700; color: rgba(210, 245, 255, 0.82); text-transform: uppercase;
     }
     .bj-cards {
-      display: flex; flex-wrap: wrap; gap: 6px; min-height: clamp(54px, 14vh, 72px); align-items: center;
+      display: flex; flex-wrap: wrap; gap: calc(5px * var(--ui-scale)); min-height: calc(54px * var(--ui-scale)); align-items: center;
     }
-    .bj-split-row {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    }
+    .bj-split-row { display: grid; grid-template-columns: 1fr 1fr; gap: calc(6px * var(--ui-scale)); }
     .bj-hand-box {
-      padding: 6px 8px; border-radius: 12px;
+      padding: calc(5px * var(--ui-scale)); border-radius: 10px;
       background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .bj-hand-box.active-hand {
-      border-color: #00f0ff; background: rgba(0, 240, 255, 0.1);
-      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
-    }
+    .bj-hand-box.active-hand { border-color: #00f0ff; background: rgba(0, 240, 255, 0.1); }
     .playing-card {
-      width: clamp(38px, 10vw, 50px); height: clamp(54px, 14vh, 70px); border-radius: 7px;
+      width: max(26px, calc(44px * var(--ui-scale)));
+      height: max(38px, calc(62px * var(--ui-scale)));
+      border-radius: max(5px, calc(7px * var(--ui-scale)));
       background: #f8fafc; color: #111827;
       border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 3px 4px; font-weight: 800; font-size: clamp(11px, 2.8vw, 14px);
+      padding: max(2px, calc(3px * var(--ui-scale)));
+      font-weight: 800; font-size: max(9px, calc(13px * var(--ui-scale)));
     }
     .playing-card.red { color: #dc2626; }
     .playing-card.hidden {
       background: linear-gradient(135deg, #0d3b52, #071f2e);
       border-color: rgba(0, 240, 255, 0.5); color: #00f0ff;
-      align-items: center; justify-content: center; font-size: 18px;
+      align-items: center; justify-content: center; font-size: max(12px, calc(16px * var(--ui-scale)));
     }
-    .playing-card .suit-big { align-self: center; font-size: clamp(13px, 3.4vw, 18px); line-height: 1; }
+    .playing-card .suit-big { align-self: center; font-size: max(11px, calc(16px * var(--ui-scale))); line-height: 1; }
 
     #bjStatus {
-      text-align: center; font-size: clamp(12px, 3vw, 15px); font-weight: 800;
-      padding: 6px 10px; border-radius: 10px;
+      text-align: center; font-size: max(10.5px, calc(14px * var(--ui-scale))); font-weight: 800;
+      padding: calc(5px * var(--ui-scale)) calc(8px * var(--ui-scale)); border-radius: 9px;
       background: rgba(255, 255, 255, 0.08); color: #fff;
     }
     .bj-voice-hints {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding-top: 2px;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: calc(5px * var(--ui-scale)); padding-top: 2px;
       pointer-events: none;
     }
     .bj-opt-pill {
-      padding: 5px 10px; border-radius: 999px; font-size: clamp(10.5px, 2.6vw, 12px); font-weight: 700;
+      padding: calc(4px * var(--ui-scale)) calc(8px * var(--ui-scale));
+      border-radius: 999px; font-size: max(9px, calc(11.5px * var(--ui-scale))); font-weight: 700;
       background: rgba(0, 240, 255, 0.14); border: 1px solid rgba(0, 240, 255, 0.36); color: #bdf6ff;
-      pointer-events: none;
     }
     .bj-opt-pill.exit {
       background: rgba(255, 90, 90, 0.14); border-color: rgba(255, 110, 110, 0.38); color: #ffb8b8;
     }
 
-    /* Gemini-Style Google Search & Answer UI */
+    /* Gemini-Style Google Search & Answer UI (Scales cleanly!) */
     #aiAnswerScreen {
       position: absolute; inset: 0; z-index: 22;
       display: flex; align-items: center; justify-content: center;
-      padding: clamp(8px, 3vw, 20px);
-      pointer-events: none; opacity: 0;
-      transition: opacity 0.3s ease;
-      background: rgba(6, 8, 12, 0.52);
+      padding: calc(12px * var(--ui-scale));
+      pointer-events: none; opacity: 0; transition: opacity 0.26s ease;
+      background: rgba(6, 8, 12, 0.56);
     }
     #aiAnswerScreen.active { opacity: 1; pointer-events: auto; }
 
     .watch-glass {
-      position: relative; width: 100%; max-width: 540px; max-height: 94%;
+      position: relative; width: 100%; max-width: 520px; max-height: 95%;
       display: flex; flex-direction: column;
-      padding: clamp(14px, 3.6vw, 24px);
-      border-radius: clamp(18px, 4vw, 28px);
-      background: linear-gradient(160deg, rgba(22, 28, 38, 0.9), rgba(13, 16, 22, 0.96));
-      backdrop-filter: blur(28px);
+      padding: max(10px, calc(18px * var(--ui-scale)));
+      border-radius: max(14px, calc(24px * var(--ui-scale)));
+      background: linear-gradient(160deg, rgba(22, 28, 38, 0.94), rgba(13, 16, 22, 0.97));
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85);
       overflow: hidden;
     }
     .watch-top {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      margin-bottom: 10px; padding-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      margin-bottom: calc(8px * var(--ui-scale)); padding-bottom: calc(6px * var(--ui-scale));
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     .gemini-search-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 11.5px; font-weight: 600; color: rgba(235, 246, 255, 0.94);
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: max(10px, calc(11.5px * var(--ui-scale))); font-weight: 600; color: rgba(235, 246, 255, 0.94);
       background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.13);
-      border-radius: 999px; padding: 4px 10px; max-width: 64%;
+      border-radius: 999px; padding: 3px 9px; max-width: 64%;
     }
     .g-dot {
-      width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+      width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0;
       background: conic-gradient(#4285F4 0 90deg, #34A853 90deg 180deg, #FBBC05 180deg 270deg, #EA4335 270deg 360deg);
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 9px; font-weight: 800; color: #fff;
+      font-size: 8.5px; font-weight: 800; color: #fff;
     }
     #aiQueryPill { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .watch-status { display: flex; flex-direction: column; align-items: flex-end; text-align: right; margin-left: auto; }
-    .watch-time-row { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.92); font-variant-numeric: tabular-nums; }
-    #aiSubLabel { margin-top: 1px; font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.72); }
+    .watch-time-row { font-size: max(10px, calc(12.5px * var(--ui-scale))); font-weight: 600; color: rgba(255, 255, 255, 0.92); font-variant-numeric: tabular-nums; }
+    #aiSubLabel { margin-top: 1px; font-size: max(9px, calc(10.5px * var(--ui-scale))); font-weight: 600; color: rgba(255, 255, 255, 0.72); }
     #aiSubLabel.live { color: #7aefff; }
     #aiSubLabel.warn { color: #ffbe76; }
 
     #aiAnswerBody {
       flex: 1; overflow-y: auto;
-      font-size: clamp(14px, 3vw, 19px); font-weight: 400; line-height: 1.44;
+      font-size: max(12px, calc(17px * var(--ui-scale))); font-weight: 400; line-height: 1.42;
       color: rgba(255, 255, 255, 0.96); padding-right: 4px; touch-action: pan-y;
     }
-    #aiAnswerBody.compact { font-size: clamp(13px, 2.5vw, 16px); }
-    #aiAnswerBody p + p, #aiAnswerBody p + ul, #aiAnswerBody ul + p { margin-top: 8px; }
-    #aiAnswerBody ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+    #aiAnswerBody.compact { font-size: max(11px, calc(15px * var(--ui-scale))); }
+    #aiAnswerBody p + p, #aiAnswerBody p + ul, #aiAnswerBody ul + p { margin-top: 7px; }
+    #aiAnswerBody ul { padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
     #aiAnswerBody li::marker { color: #6eeeff; }
     #aiAnswerBody strong { color: #ffffff; font-weight: 700; }
 
     #aiSources {
-      display: none; gap: 7px; overflow-x: auto; touch-action: pan-x;
-      margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: none; gap: 6px; overflow-x: auto; touch-action: pan-x;
+      margin-top: calc(8px * var(--ui-scale)); padding-top: calc(7px * var(--ui-scale));
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
     #aiSources.has-sources { display: flex; }
     .src-card {
-      flex: 0 0 auto; width: 155px; display: flex; flex-direction: column; gap: 3px;
-      padding: 7px 9px; border-radius: 12px; text-decoration: none;
+      flex: 1 1 0; min-width: max(105px, calc(135px * var(--ui-scale)));
+      display: flex; flex-direction: column; gap: 2px;
+      padding: calc(6px * var(--ui-scale)) calc(8px * var(--ui-scale)); border-radius: 10px; text-decoration: none;
       background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .src-head { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #9ecbff; font-weight: 600; }
-    .src-head img { width: 12px; height: 12px; border-radius: 2px; }
+    .src-head { display: flex; align-items: center; gap: 4px; font-size: max(8.5px, calc(10px * var(--ui-scale))); color: #9ecbff; font-weight: 600; }
+    .src-head img { width: 11px; height: 11px; border-radius: 2px; }
     .src-domain { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .src-title { font-size: 11px; color: rgba(255, 255, 255, 0.9); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .src-title { font-size: max(9.5px, calc(11px * var(--ui-scale))); color: rgba(255, 255, 255, 0.9); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-    .watch-footer { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
-    #aiHintText { font-size: 10.5px; color: rgba(255, 255, 255, 0.56); display: flex; justify-content: space-between; }
+    .watch-footer { margin-top: calc(8px * var(--ui-scale)); display: flex; flex-direction: column; gap: 4px; }
+    #aiHintText { font-size: max(8.5px, calc(10.5px * var(--ui-scale))); color: rgba(255, 255, 255, 0.56); display: flex; justify-content: space-between; }
     .ai-progress-track { width: 100%; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
     #aiTimerBar { width: 100%; height: 100%; background: linear-gradient(90deg, #4285F4, #00f0ff, #34A853); transform-origin: left center; }
 
@@ -262,11 +261,11 @@
     #timerScreen {
       position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: radial-gradient(circle at center, #051822 0%, #000 72%);
-      z-index: 18; opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+      z-index: 18; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
     }
     #timerScreen.active { opacity: 1; }
     .timer-ring-wrap {
-      position: relative; width: min(78%, 78vh, 360px); aspect-ratio: 1;
+      position: relative; width: min(74%, 74vh, 340px); aspect-ratio: 1;
       display: flex; align-items: center; justify-content: center;
     }
     .timer-svg { width: 100%; height: 100%; overflow: visible; }
@@ -274,113 +273,121 @@
     .timer-track { fill: none; stroke: rgba(0, 240, 255, 0.12); stroke-width: 11; }
     #timerProgress {
       fill: none; stroke: #00f0ff; stroke-width: 11; stroke-linecap: round;
-      transform: rotate(-90deg); transform-origin: 150px 150px;
-      filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.85)); transition: stroke 0.3s ease;
+      transform: rotate(-90deg); transform-origin: 150px 150px; transition: stroke 0.3s ease;
     }
     #timerProgress.urgent { stroke: #ff5252; }
     #timerKnob { fill: #fff; }
     .timer-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
-    #timerLabel { font-size: clamp(10px, 2.5vw, 13px); letter-spacing: 3px; color: #00f0ff; opacity: 0.78; margin-bottom: 4px; }
-    #timerDisplay { font-size: clamp(32px, 11vw, 72px); font-weight: 700; font-variant-numeric: tabular-nums; color: #e6fcff; line-height: 1.05; }
-    #timerSub { font-size: clamp(10px, 2.3vw, 12px); color: rgba(204, 248, 255, 0.6); margin-top: 5px; }
+    #timerLabel { font-size: max(8px, calc(12px * var(--ui-scale))); letter-spacing: 2px; color: #00f0ff; opacity: 0.78; margin-bottom: 3px; }
+    #timerDisplay { font-size: max(22px, calc(54px * var(--ui-scale))); font-weight: 700; font-variant-numeric: tabular-nums; color: #e6fcff; line-height: 1.05; }
+    #timerSub { font-size: max(8px, calc(11px * var(--ui-scale))); color: rgba(204, 248, 255, 0.6); margin-top: 4px; }
 
     /* Alarm Screen */
     #alarmScreen {
       position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: #00c853; z-index: 25; opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+      background: #00c853; z-index: 25; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
     }
     #alarmScreen.active { opacity: 1; }
-    .check-svg { width: 100px; height: 100px; }
+    .check-svg { width: max(56px, calc(96px * var(--ui-scale))); height: max(56px, calc(96px * var(--ui-scale))); }
     .check-circle { stroke: #fff; stroke-width: 5; fill: none; stroke-dasharray: 283; stroke-dashoffset: 283; }
     .check-mark { stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 80; stroke-dashoffset: 80; }
     #alarmScreen.active .check-circle { animation: drawStroke 0.45s ease forwards; }
     #alarmScreen.active .check-mark { animation: drawStroke 0.35s 0.3s ease forwards; }
-    #alarmText { margin-top: 14px; font-size: 20px; font-weight: 700; color: #fff; }
+    #alarmText { margin-top: 10px; font-size: max(14px, calc(20px * var(--ui-scale))); font-weight: 700; color: #fff; }
     @keyframes drawStroke { to { stroke-dashoffset: 0; } }
 
     /* Small Startup API Key Paste Modal */
     #apiKeyModal {
       position: absolute; inset: 0; z-index: 35;
       display: none; align-items: center; justify-content: center;
-      background: rgba(0, 0, 0, 0.72); padding: 14px;
+      background: rgba(0, 0, 0, 0.74); padding: 10px;
     }
     #apiKeyModal.active { display: flex; }
     .key-box {
-      width: min(320px, 94%); padding: 16px; border-radius: 18px;
+      width: min(300px, 94%); padding: max(10px, calc(14px * var(--ui-scale))); border-radius: 16px;
       background: rgba(14, 24, 34, 0.96); border: 1px solid rgba(0, 240, 255, 0.45);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
-      display: flex; flex-direction: column; gap: 10px;
+      display: flex; flex-direction: column; gap: 8px;
     }
-    .key-box h3 { font-size: 15px; color: #7aefff; }
-    .key-box p { font-size: 11.5px; color: rgba(255, 255, 255, 0.72); line-height: 1.35; }
+    .key-box h3 { font-size: max(12px, calc(14.5px * var(--ui-scale))); color: #7aefff; }
+    .key-box p { font-size: max(10px, calc(11.5px * var(--ui-scale))); color: rgba(255, 255, 255, 0.72); line-height: 1.35; }
     .key-box input {
       background: #081218; color: #fff; border: 1px solid rgba(0, 240, 255, 0.4);
-      border-radius: 9px; padding: 9px 10px; font-size: 12.5px; user-select: text; width: 100%;
+      border-radius: 8px; padding: 8px 9px; font-size: 12px; user-select: text; width: 100%;
     }
     .key-actions { display: flex; gap: 8px; }
     .key-actions button {
-      flex: 1; padding: 9px; border-radius: 9px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      flex: 1; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
       border: 1px solid rgba(0, 240, 255, 0.4); background: #102a38; color: #00f0ff;
     }
     .key-actions button.primary { background: #00d8e6; color: #001318; border-color: #00f0ff; }
 
-    /* Screen Adjust Mode Overlay */
+    /* Screen Adjust Mode Overlay (Handles Inset Safely Inside Viewport for Mobile!) */
     #adjustOverlay {
       position: absolute; inset: 0; z-index: 40;
-      display: none; border: 2px dashed #00f0ff;
-      background: rgba(0, 240, 255, 0.06);
+      display: none; border: 3px dashed #00f0ff;
+      background: rgba(0, 240, 255, 0.08);
       touch-action: none;
     }
     #adjustOverlay.active { display: block; }
     .adj-handle {
-      position: absolute; width: 28px; height: 28px; border-radius: 50%;
-      background: #00f0ff; border: 3px solid #001820;
-      box-shadow: 0 0 12px rgba(0, 240, 255, 0.9);
+      position: absolute;
+      width: max(28px, calc(40px * var(--ui-scale)));
+      height: max(28px, calc(40px * var(--ui-scale)));
+      border-radius: 11px;
+      background: rgba(0, 235, 255, 0.94); border: 2px solid #001820; color: #001820;
+      display: flex; align-items: center; justify-content: center;
+      font-size: max(13px, calc(17px * var(--ui-scale))); font-weight: 900;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
       touch-action: none;
     }
-    .adj-tl { top: -10px; left: -10px; cursor: nwse-resize; }
-    .adj-tr { top: -10px; right: -10px; cursor: nesw-resize; }
-    .adj-bl { bottom: -10px; left: -10px; cursor: nesw-resize; }
-    .adj-br { bottom: -10px; right: -10px; cursor: nwse-resize; }
+    .adj-tl { top: 10px; left: 10px; }
+    .adj-tr { top: 10px; right: 10px; }
+    .adj-bl { bottom: 10px; left: 10px; }
+    .adj-br { bottom: 10px; right: 10px; }
     .adj-hud {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: rgba(6, 16, 24, 0.92); border: 1px solid rgba(0, 240, 255, 0.45);
-      border-radius: 16px; padding: 10px 14px; text-align: center;
-      display: flex; flex-direction: column; gap: 8px; width: min(230px, 84%);
+      background: rgba(6, 16, 24, 0.94); border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 14px; padding: 9px 11px; text-align: center;
+      display: flex; flex-direction: column; gap: 6px; width: min(215px, 78%);
     }
-    #adjReadout { font-size: 11px; color: #bdf6ff; font-weight: 600; }
-    .adj-btns { display: flex; gap: 6px; justify-content: center; }
+    #adjReadout { font-size: max(9.5px, calc(11px * var(--ui-scale))); color: #bdf6ff; font-weight: 600; }
+    .adj-btns { display: flex; gap: 5px; justify-content: center; }
     .adj-btns button {
-      flex: 1; padding: 7px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      flex: 1; padding: 7px 5px; border-radius: 7px; font-size: max(10px, calc(11px * var(--ui-scale))); font-weight: 700; cursor: pointer;
       border: 1px solid rgba(0, 240, 255, 0.4); background: #102a38; color: #00f0ff;
     }
     .adj-btns button.done { background: #00e5ff; color: #001820; }
 
-    /* Settings Button & Pane (Inside #robotStage so always reachable inside cutout!) */
+    /* Settings Button & Pane */
     #menuBtn {
-      position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.08); color: #00f0ff;
-      border: 1px solid rgba(0,240,255,0.3); border-radius: 50%; width: 36px; height: 36px; font-size: 16px; cursor: pointer; z-index: 30;
+      position: absolute; top: max(6px, calc(10px * var(--ui-scale))); right: max(6px, calc(10px * var(--ui-scale)));
+      background: rgba(255,255,255,0.08); color: #00f0ff;
+      border: 1px solid rgba(0,240,255,0.3); border-radius: 50%;
+      width: max(28px, calc(36px * var(--ui-scale))); height: max(28px, calc(36px * var(--ui-scale)));
+      font-size: max(13px, calc(16px * var(--ui-scale))); cursor: pointer; z-index: 30;
     }
     #panel {
-      position: absolute; top: 52px; right: 10px; background: rgba(15,20,25,0.96); color: #fff;
-      border: 1px solid rgba(0,240,255,0.3); border-radius: 12px; padding: 12px; display: none; flex-direction: column;
-      gap: 7px; width: min(275px, 88%); max-height: 82%; overflow-y: auto; z-index: 30;
+      position: absolute; top: max(38px, calc(50px * var(--ui-scale))); right: max(6px, calc(10px * var(--ui-scale)));
+      background: rgba(15,20,25,0.96); color: #fff;
+      border: 1px solid rgba(0,240,255,0.3); border-radius: 12px; padding: 10px; display: none; flex-direction: column;
+      gap: 6px; width: min(265px, 90%); max-height: 78%; overflow-y: auto; z-index: 30;
       touch-action: pan-y;
     }
     #panel.open { display: flex; }
     input.ctrl, select.ctrl {
       background: #0b141a; color: #fff; border: 1px solid rgba(0,240,255,0.35); border-radius: 8px;
-      padding: 8px 10px; font-size: 12px; user-select: text; width: 100%;
+      padding: 7px 9px; font-size: 12px; user-select: text; width: 100%;
     }
     button.ctrl {
       background: #11222b; color: #00f0ff; border: 1px solid rgba(0,240,255,0.35); border-radius: 8px;
-      padding: 8px 10px; font-size: 12px; cursor: pointer; text-align: left;
+      padding: 7px 9px; font-size: 11.5px; cursor: pointer; text-align: left;
     }
     button.ctrl:active { background: #00f0ff; color: #000; }
     .chatRow { display: flex; gap: 6px; }
     .chatRow button.ctrl { width: auto; text-align: center; flex-shrink: 0; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    #status { font-size: 11px; color: #8ec; margin-top: 3px; line-height: 1.35; word-break: break-word; }
+    #status { font-size: 10.5px; color: #8ec; margin-top: 2px; line-height: 1.35; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -398,12 +405,10 @@
 
     <div id="rpsStatusPill">ROCK...</div>
 
-    <!-- Bottom Small Window: Tire Movement + Single Cozmo Hand + Fixed Servo Degrees -->
     <div id="chassisWindow">
       <canvas id="chassisCanvas"></canvas>
     </div>
 
-    <!-- Voice-Only Fullscreen Blackjack (Replaces Face, No Clickable Buttons!) -->
     <div id="bjScreen">
       <div class="bj-header">
         <div class="bj-title">🃏 NORI BLACKJACK</div>
@@ -423,7 +428,6 @@
       <div class="bj-voice-hints" id="bjVoiceHints"></div>
     </div>
 
-    <!-- Gemini-Style Google Search & Answer UI -->
     <div id="aiAnswerScreen">
       <div class="watch-glass" role="status" aria-live="polite">
         <div class="watch-top">
@@ -448,7 +452,6 @@
       </div>
     </div>
 
-    <!-- Circular Stopwatch Timer UI -->
     <div id="timerScreen">
       <div class="timer-ring-wrap">
         <svg class="timer-svg" viewBox="0 0 300 300">
@@ -473,7 +476,6 @@
       <div id="alarmText">Alarm Set!</div>
     </div>
 
-    <!-- Small Startup API Key Paste Window -->
     <div id="apiKeyModal">
       <div class="key-box">
         <h3>🔑 Paste Gemini API Key</h3>
@@ -486,16 +488,17 @@
       </div>
     </div>
 
-    <!-- Screen Adjust Mode Overlay -->
+    <!-- Mobile-Friendly Screen Adjust Overlay -->
     <div id="adjustOverlay">
-      <div class="adj-handle adj-tl" data-corner="tl"></div>
-      <div class="adj-handle adj-tr" data-corner="tr"></div>
-      <div class="adj-handle adj-bl" data-corner="bl"></div>
-      <div class="adj-handle adj-br" data-corner="br"></div>
+      <div class="adj-handle adj-tl" data-corner="tl">↖</div>
+      <div class="adj-handle adj-tr" data-corner="tr">↗</div>
+      <div class="adj-handle adj-bl" data-corner="bl">↙</div>
+      <div class="adj-handle adj-br" data-corner="br">↘</div>
       <div class="adj-hud">
-        <div id="adjReadout">100% × 100% · Drag inside or corners</div>
+        <div id="adjReadout">100% × 100% · Drag corners/edges</div>
         <div class="adj-btns">
-          <button id="adjResetBtn">Reset Full</button>
+          <button id="adjResetBtn">Full</button>
+          <button id="adjPresetBtn">Cutout</button>
           <button id="adjDoneBtn" class="done">Done</button>
         </div>
       </div>
@@ -505,7 +508,7 @@
     <div id="panel">
       <input class="ctrl" id="apiKeyInput" type="password" placeholder="Paste Gemini API Key here..." />
       <div class="chatRow">
-        <input class="ctrl" id="textChatInput" type="text" placeholder="Ask or talk to Nori..." />
+        <input class="ctrl" id="textChatInput" type="text" placeholder="Type to Nori (speaks reply)..." />
         <button class="ctrl" id="sendChatBtn">Send</button>
       </div>
       <button class="ctrl" id="micBtn">🎤 Start Mic (Say "Nori ...")</button>
@@ -538,13 +541,13 @@
         <button class="ctrl" onclick="setEmotion('cool')">😎 Cool</button>
         <button class="ctrl" onclick="setEmotion('sleepy')">😴 Sleepy</button>
       </div>
-      <div id="status">Ready • Say "Nori ..."</div>
+      <div id="status">Starting Mic &amp; Camera...</div>
     </div>
   </div>
 
   <script>
     const stageEl = document.getElementById("robotStage");
-    const canvas = document.getElementById("face"), ctx = canvas.getContext("2d");
+    const canvas = document.getElementById("face"), ctx = canvas.getContext("2d", { alpha: false });
     const crackCanvas = document.getElementById("crackOverlay"), crackCtx = crackCanvas.getContext("2d");
     const chassisCanvas = document.getElementById("chassisCanvas"), chassisCtx = chassisCanvas.getContext("2d");
     const statusEl = document.getElementById("status"), edgeGlow = document.getElementById("edgeGlow");
@@ -576,6 +579,7 @@
 
     let lastAnswerText = "";
     let wakeLockSentinel = null;
+    let lastUserInteractionAt = 0;
 
     async function requestScreenWakeLock() {
       if (!("wakeLock" in navigator)) return;
@@ -585,7 +589,18 @@
         }
       } catch (_) {}
     }
-    window.addEventListener("pointerdown", requestScreenWakeLock, { passive: true });
+
+    let firstGestureHandled = false;
+    window.addEventListener("pointerdown", () => {
+      requestScreenWakeLock();
+      if (!firstGestureHandled) {
+        firstGestureHandled = true;
+        if (sfxCtx && sfxCtx.state === "suspended") sfxCtx.resume();
+        if (!micActive) startMic(true);
+        if (!camActive) startCamera(true);
+      }
+    }, { passive: true });
+
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         requestScreenWakeLock();
@@ -608,7 +623,6 @@
     function openApiKeyModal() {
       modalKeyInput.value = getSavedApiKey();
       apiKeyModal.classList.add("active");
-      setTimeout(() => modalKeyInput.focus(), 100);
     }
     apiKeyInput.value = getSavedApiKey();
     apiKeyInput.addEventListener("input", () => saveApiKey(apiKeyInput.value));
@@ -625,12 +639,12 @@
     let screenBox = { x: 0, y: 0, w: 100, h: 100 };
     try {
       const savedBox = JSON.parse(localStorage.getItem("nori_screen_box") || "null");
-      if (savedBox && savedBox.w >= 25 && savedBox.h >= 25) screenBox = savedBox;
+      if (savedBox && savedBox.w >= 24 && savedBox.h >= 24) screenBox = savedBox;
     } catch (_) {}
 
     function applyScreenBox() {
-      screenBox.w = Math.max(28, Math.min(100, screenBox.w));
-      screenBox.h = Math.max(28, Math.min(100, screenBox.h));
+      screenBox.w = Math.max(24, Math.min(100, screenBox.w));
+      screenBox.h = Math.max(24, Math.min(100, screenBox.h));
       screenBox.x = Math.max(0, Math.min(100 - screenBox.w, screenBox.x));
       screenBox.y = Math.max(0, Math.min(100 - screenBox.h, screenBox.y));
 
@@ -648,7 +662,7 @@
     function startAdjustMode() {
       panel.classList.remove("open");
       adjustOverlay.classList.add("active");
-      statusEl.textContent = 'Adjust Mode: Drag box/corners · Say "Nori done"';
+      statusEl.textContent = 'Adjust Mode: Drag corners/edges · Say "Nori done"';
     }
     function stopAdjustMode() {
       adjustOverlay.classList.remove("active");
@@ -656,11 +670,29 @@
     }
 
     adjustOverlay.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button") || e.target.closest(".adj-hud")) return;
       e.preventDefault();
       const handle = e.target.closest(".adj-handle");
+      let mode = handle ? handle.dataset.corner : "";
+
+      if (!mode) {
+        const rect = adjustOverlay.getBoundingClientRect();
+        const lx = e.clientX - rect.left;
+        const ly = e.clientY - rect.top;
+        const edgePad = Math.min(40, Math.max(20, Math.min(rect.width, rect.height) * 0.22));
+        const nearL = lx <= edgePad;
+        const nearR = rect.width - lx <= edgePad;
+        const nearT = ly <= edgePad;
+        const nearB = rect.height - ly <= edgePad;
+        if (nearT) mode += "t";
+        else if (nearB) mode += "b";
+        if (nearL) mode += "l";
+        else if (nearR) mode += "r";
+        if (!mode) mode = "move";
+      }
+
       adjustDrag = {
-        mode: handle ? handle.dataset.corner : "move",
+        mode,
         startX: e.clientX,
         startY: e.clientY,
         orig: { ...screenBox }
@@ -682,12 +714,12 @@
         if (adjustDrag.mode.includes("r")) screenBox.w = o.w + dxPct;
         if (adjustDrag.mode.includes("b")) screenBox.h = o.h + dyPct;
         if (adjustDrag.mode.includes("l")) {
-          const nw = Math.max(28, o.w - dxPct);
+          const nw = Math.max(24, Math.min(o.x + o.w, o.w - dxPct));
           screenBox.x = o.x + (o.w - nw);
           screenBox.w = nw;
         }
         if (adjustDrag.mode.includes("t")) {
-          const nh = Math.max(28, o.h - dyPct);
+          const nh = Math.max(24, Math.min(o.y + o.h, o.h - dyPct));
           screenBox.y = o.y + (o.h - nh);
           screenBox.h = nh;
         }
@@ -700,6 +732,10 @@
     document.getElementById("adjustBtn").onclick = startAdjustMode;
     document.getElementById("adjResetBtn").onclick = () => {
       screenBox = { x: 0, y: 0, w: 100, h: 100 };
+      applyScreenBox();
+    };
+    document.getElementById("adjPresetBtn").onclick = () => {
+      screenBox = { x: 16, y: 12, w: 68, h: 74 };
       applyScreenBox();
     };
     document.getElementById("adjDoneBtn").onclick = stopAdjustMode;
@@ -731,15 +767,22 @@
       }
     });
 
-    let viewW = 800, viewH = 480;
+    // Cached dimensions & proportional scaling for smaller cutouts!
+    let viewW = 800, viewH = 480, chassisW = 280, chassisH = 82;
+    let chassisDpr = 1, chassisSx = 1, chassisSy = 1;
+    let chassisNeedsDraw = true, crackCanvasClean = true;
+
     function resize() {
       const nextW = stageEl.clientWidth || window.innerWidth || 800;
       const nextH = stageEl.clientHeight || window.innerHeight || 480;
       if (nextW < 40 || nextH < 40) return;
       viewW = nextW;
       viewH = nextH;
-      // Cap DPR at 1.5 for smooth mobile rendering
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      chassisDpr = dpr;
+
+      const uiScale = Math.max(0.32, Math.min(1, viewW / 400, viewH / 400));
+      stageEl.style.setProperty("--ui-scale", uiScale.toFixed(3));
 
       canvas.width = Math.round(viewW * dpr);
       canvas.height = Math.round(viewH * dpr);
@@ -748,17 +791,21 @@
       crackCanvas.width = Math.round(viewW * dpr);
       crackCanvas.height = Math.round(viewH * dpr);
       crackCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      crackCanvasClean = true;
 
-      const cw = Math.max(120, chassisCanvas.parentElement?.clientWidth || 296);
-      const ch = Math.max(54, chassisCanvas.parentElement?.clientHeight || 86);
-      chassisCanvas.width = Math.round(cw * dpr);
-      chassisCanvas.height = Math.round(ch * dpr);
-      chassisCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      chassisW = Math.max(90, chassisCanvas.parentElement?.clientWidth || Math.round(280 * uiScale));
+      chassisH = Math.max(36, chassisCanvas.parentElement?.clientHeight || Math.round(82 * uiScale));
+      chassisCanvas.width = Math.round(chassisW * dpr);
+      chassisCanvas.height = Math.round(chassisH * dpr);
+      chassisSx = chassisW / 280;
+      chassisSy = chassisH / 82;
+      chassisCtx.setTransform(dpr * chassisSx, 0, 0, dpr * chassisSy, 0, 0);
+      chassisNeedsDraw = true;
     }
     window.addEventListener("resize", resize);
     applyScreenBox();
 
-    // --- Sound, Minimalist Mouth, Zip & Voice Selection ---
+    // --- Sound, Minimalist Mouth, Zip & Indian English Voice Selection ---
     let sfxEnabled = true, ttsEnabled = false, sfxCtx = null;
     let isRobotSpeaking = false, isThinking = false, ignoreMicUntil = 0;
 
@@ -777,15 +824,17 @@
       edgeGlow.classList.toggle("speak-mode", !isListening && !isRobotSpeaking && ttsEnabled);
     }
 
-    function scoreFemaleVoice(v) {
+    function scoreIndianEnglishVoice(v) {
       const name = (v.name || "").toLowerCase();
-      const lang = (v.lang || "").toLowerCase();
+      const lang = (v.lang || "").toLowerCase().replace("_", "-");
       let score = 0;
-      if (/\b(male|bashkar|pradeep|prabhat|rishi|hemant|david|mark|george|daniel|alex|fred|thomas|guy|arthur|ryan)\b/i.test(name)) score -= 100;
-      if (/\b(female|woman|tanishaa|nabanita|neerja|heera|veena|ananya|kavya|priya|kalpana|swara|aditi|raveena|shruti|dalia|zira|samantha|victoria|karen|aria|jenny)\b/i.test(name)) score += 40;
-      if (/natural|online|neural|google/i.test(name)) score += 10;
-      if (lang === "en-in") score += 75;
-      else if (lang.startsWith("en-")) score += 50;
+
+      if (lang === "en-in" || name.includes("india")) score += 300;
+      else if (lang.startsWith("en-")) score += 40;
+
+      if (/\b(male|rishi|prabhat|david|mark|george|daniel|alex|fred|thomas|guy|arthur|ryan)\b/i.test(name)) score -= 60;
+      if (/\b(female|woman|neerja|heera|veena|aditi|raveena|priya|kavya|ananya|swara|shruti|dalia|ene|end|ind|zira|samantha|aria|jenny)\b/i.test(name)) score += 50;
+      if (/natural|online|neural|google/i.test(name)) score += 15;
       return score;
     }
 
@@ -793,11 +842,11 @@
       if (!window.speechSynthesis) return;
       availableVoices = window.speechSynthesis.getVoices() || [];
       if (!availableVoices.length) return;
-      const sorted = [...availableVoices].sort((a, b) => scoreFemaleVoice(b) - scoreFemaleVoice(a));
+      const sorted = [...availableVoices].sort((a, b) => scoreIndianEnglishVoice(b) - scoreIndianEnglishVoice(a));
       voiceSelect.innerHTML = "";
       const autoOpt = document.createElement("option");
       autoOpt.value = "";
-      autoOpt.textContent = `Auto Voice: ${sorted[0] ? `${sorted[0].name} (${sorted[0].lang})` : "Default"}`;
+      autoOpt.textContent = `Auto Voice: ${sorted[0] ? `${sorted[0].name} (${sorted[0].lang})` : "en-IN"}`;
       voiceSelect.appendChild(autoOpt);
       for (const v of sorted) {
         const opt = document.createElement("option");
@@ -828,7 +877,7 @@
         const custom = availableVoices.find(v => v.voiceURI === selectedVoiceURI);
         if (custom) return custom;
       }
-      const sorted = [...availableVoices].sort((a, b) => scoreFemaleVoice(b) - scoreFemaleVoice(a));
+      const sorted = [...availableVoices].sort((a, b) => scoreIndianEnglishVoice(b) - scoreIndianEnglishVoice(a));
       return sorted[0] || null;
     }
 
@@ -840,48 +889,54 @@
 
     function playTone(f1, f2, dur, type = "sine", delay = 0, vol = 0.14) {
       if (!sfxEnabled) return;
-      const ac = getAudioCtx(), now = ac.currentTime + delay, osc = ac.createOscillator(), gain = ac.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(f1, now);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(f2, 20), now + dur);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(vol, now + 0.014);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain); gain.connect(ac.destination);
-      osc.start(now); osc.stop(now + dur + 0.02);
+      try {
+        const ac = getAudioCtx(), now = ac.currentTime + delay, osc = ac.createOscillator(), gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f1, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(f2, 20), now + dur);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.014);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+        osc.start(now); osc.stop(now + dur + 0.02);
+      } catch (_) {}
     }
 
     function playGlassCrackSound(isGunshot = false) {
       if (!sfxEnabled) return;
-      const ac = getAudioCtx();
-      playTone(isGunshot ? 920 : 145, isGunshot ? 45 : 32, 0.22, isGunshot ? "sawtooth" : "triangle", 0, 0.3);
-      const len = Math.floor(ac.sampleRate * 0.35);
-      const buf = ac.createBuffer(1, len, ac.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.06));
-      }
-      const noise = ac.createBufferSource();
-      noise.buffer = buf;
-      const filter = ac.createBiquadFilter();
-      filter.type = "highpass";
-      filter.frequency.value = isGunshot ? 1200 : 1800;
-      const ng = ac.createGain();
-      ng.gain.value = 0.28;
-      noise.connect(filter); filter.connect(ng); ng.connect(ac.destination);
-      noise.start();
-      [2900, 3550, 4250, 2500, 3950].forEach((freq, idx) => {
-        playTone(freq, freq * 0.78, 0.08, "sine", 0.04 + idx * 0.045, 0.07);
-      });
+      try {
+        const ac = getAudioCtx();
+        playTone(isGunshot ? 920 : 145, isGunshot ? 45 : 32, 0.22, isGunshot ? "sawtooth" : "triangle", 0, 0.3);
+        const len = Math.floor(ac.sampleRate * 0.32);
+        const buf = ac.createBuffer(1, len, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.06));
+        }
+        const noise = ac.createBufferSource();
+        noise.buffer = buf;
+        const filter = ac.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = isGunshot ? 1200 : 1800;
+        const ng = ac.createGain();
+        ng.gain.value = 0.26;
+        noise.connect(filter); filter.connect(ng); ng.connect(ac.destination);
+        noise.onended = () => { noise.disconnect(); filter.disconnect(); ng.disconnect(); };
+        noise.start();
+        [2900, 3550, 4250].forEach((freq, idx) => {
+          playTone(freq, freq * 0.78, 0.08, "sine", 0.04 + idx * 0.045, 0.07);
+        });
+      } catch (_) {}
     }
 
     function playZipSound() {
       if (!sfxEnabled) return;
-      for (let i = 0; i < 11; i++) {
+      for (let i = 0; i < 10; i++) {
         const f = 940 + i * 80;
         playTone(f, f * 1.12, 0.028, "triangle", 0.2 + i * 0.06, 0.06);
       }
-      playTone(1580, 1860, 0.09, "sine", 0.9, 0.09);
+      playTone(1580, 1860, 0.09, "sine", 0.85, 0.09);
     }
 
     function playEmotionSound(name) {
@@ -915,7 +970,6 @@
       } else if (name === "dizzy") {
         playTone(620, 420, 0.14, "sine", 0, 0.09);
         playTone(420, 740, 0.14, "sine", 0.14, 0.09);
-        playTone(740, 390, 0.16, "sine", 0.28, 0.09);
       } else if (name === "curious" || name === "confused") {
         playTone(430, 680, 0.12, "triangle", 0, 0.11);
         playTone(680, 520, 0.14, "triangle", 0.13, 0.09);
@@ -950,7 +1004,7 @@
     }
 
     function updateVoiceButton() {
-      ttsBtn.textContent = ttsEnabled ? "🗣️ Voice Mode: Talking (Words)" : "🤖 Voice Mode: Silent (SFX)";
+      ttsBtn.textContent = ttsEnabled ? "🗣️ Voice Mode: Talking (en-IN)" : "🤖 Voice Mode: Silent (SFX)";
     }
 
     function setVoiceReplyMode(talk, announce = true) {
@@ -963,7 +1017,7 @@
         updateEdgeGlow();
         if (announce) {
           setEmotion("happy", getRandomIdleDelay());
-          heardText.textContent = "🗣️ Talking mode ON";
+          heardText.textContent = "🗣️ Talking mode ON (Indian English)";
           showVoiceBar(2800);
           speakSpeech("Okay, I will talk now.");
         }
@@ -1009,12 +1063,10 @@
 
       const u = new SpeechSynthesisUtterance(clean);
       const chosenVoice = pickVoiceForText();
-      if (chosenVoice) {
-        u.voice = chosenVoice;
-        u.lang = chosenVoice.lang;
-      }
-      u.pitch = 1.18;
-      u.rate = 0.99;
+      if (chosenVoice) u.voice = chosenVoice;
+      u.lang = (chosenVoice && chosenVoice.lang) ? chosenVoice.lang : "en-IN";
+      u.pitch = 1.12;
+      u.rate = 0.98;
 
       isRobotSpeaking = true;
       updateEdgeGlow();
@@ -1030,8 +1082,8 @@
       window.speechSynthesis.speak(u);
     }
 
-    function speakReply(text) {
-      if (!ttsEnabled) return;
+    function speakReply(text, force = false) {
+      if (!ttsEnabled && !force) return;
       speakSpeech(text);
     }
 
@@ -1041,7 +1093,7 @@
     };
     ttsBtn.onclick = () => setVoiceReplyMode(!ttsEnabled, true);
 
-    // --- Gemini-Style Google Search Results & Answer UI ---
+    // --- Gemini-Style Google Search Results & Answer UI (Shows ONLY 2-3 Sources!) ---
     let answerCloseRAF = null;
     let answerPinned = false;
     let answerDurationMs = 15000;
@@ -1087,6 +1139,19 @@
       catch (_) { return "web"; }
     }
 
+    function dedupeSources(list, maxCount = 3) {
+      const out = [], seenDomains = new Set();
+      for (const s of (list || [])) {
+        if (!s || !s.url) continue;
+        const dom = getDomainFromUrl(s.url);
+        if (seenDomains.has(dom)) continue;
+        seenDomains.add(dom);
+        out.push(s);
+        if (out.length >= maxCount) break;
+      }
+      return out;
+    }
+
     function showAnswerCard(answer, isLiveWeb = false, queryLabel = "Search", sources = [], labelOverride = "") {
       lastAnswerText = answer || "";
       updateClock();
@@ -1104,9 +1169,11 @@
       aiAnswerBody.innerHTML = renderAnswerMarkdown(lastAnswerText);
       aiAnswerBody.scrollTop = 0;
 
+      // Show ONLY 2-3 deduplicated sources!
+      const topSources = dedupeSources(sources, 3);
       aiSourcesEl.innerHTML = "";
-      if (sources && sources.length) {
-        for (const s of sources.slice(0, 6)) {
+      if (topSources.length) {
+        for (const s of topSources) {
           const domain = getDomainFromUrl(s.url);
           const card = document.createElement("a");
           card.className = "src-card";
@@ -1279,24 +1346,24 @@
       setTimeout(() => { el.classList.remove("active"); setEmotion("happy", getRandomIdleDelay()); }, 1900);
     }
 
-    // --- Cracked Screen + Bullet Flight Animation (Punch & Finger-Gun Fire) ---
+    // --- Cracked Screen + Bullet Flight Animation ---
     let crackActive = false;
     let crackStartTime = 0;
-    const CRACK_DURATION_MS = 4600;
+    const CRACK_DURATION_MS = 4400;
     let crackImpacts = [];
     let glassShards = [];
     let activeBullets = [];
 
     function generateCrackGeometry(cx, cy, isBulletHole = false) {
       const lines = [], rings = [];
-      const numRays = isBulletHole ? 16 : 13;
-      const maxR = Math.hypot(viewW, viewH) * (isBulletHole ? 0.58 : 0.65);
+      const numRays = isBulletHole ? 15 : 12;
+      const maxR = Math.hypot(viewW, viewH) * (isBulletHole ? 0.56 : 0.62);
 
       for (let i = 0; i < numRays; i++) {
         const baseAng = (i / numRays) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
         let x = cx, y = cy, ang = baseAng;
         const pts = [{ x, y }];
-        const steps = 6 + Math.floor(Math.random() * 4);
+        const steps = 5 + Math.floor(Math.random() * 4);
         for (let s = 1; s <= steps; s++) {
           const stepLen = (maxR / steps) * (0.45 + Math.random() * 0.75);
           ang += (Math.random() - 0.5) * 0.42;
@@ -1304,20 +1371,16 @@
           y += Math.sin(ang) * stepLen;
           pts.push({ x, y });
 
-          if (s >= 2 && Math.random() < 0.5) {
+          if (s >= 2 && Math.random() < 0.48) {
             const bAng = ang + (Math.random() > 0.5 ? 0.55 : -0.55);
-            const bLen = stepLen * (0.6 + Math.random() * 0.7);
-            const bx1 = x + Math.cos(bAng) * bLen * 0.5;
-            const by1 = y + Math.sin(bAng) * bLen * 0.5;
-            const bx2 = bx1 + Math.cos(bAng + (Math.random() - 0.5) * 0.4) * bLen * 0.65;
-            const by2 = by1 + Math.sin(bAng + (Math.random() - 0.5) * 0.4) * bLen * 0.65;
-            lines.push({ pts: [{ x, y }, { x: bx1, y: by1 }, { x: bx2, y: by2 }], width: 1.2 });
+            const bLen = stepLen * (0.55 + Math.random() * 0.65);
+            lines.push({ pts: [{ x, y }, { x: x + Math.cos(bAng) * bLen * 0.5, y: y + Math.sin(bAng) * bLen * 0.5 }], width: 1.2 });
           }
         }
         lines.push({ pts, width: i % 2 === 0 ? 2.2 : 1.5 });
       }
 
-      [26, 62, 118, 195].forEach((radius) => {
+      [28, 66, 124, 196].forEach((radius) => {
         const ringPts = [];
         for (let i = 0; i <= numRays; i++) {
           const a = (i / numRays) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
@@ -1332,20 +1395,21 @@
     function applyImpactCrack(ix, iy, isGunshot = false) {
       const now = performance.now();
       crackActive = true;
+      crackCanvasClean = false;
       crackStartTime = now;
       crackImpacts = [generateCrackGeometry(ix, iy, isGunshot)];
 
       glassShards = [];
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 20; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 2.5 + Math.random() * 7;
+        const spd = 2.5 + Math.random() * 6.5;
         glassShards.push({
-          x: ix + (Math.random() - 0.5) * 32,
-          y: iy + (Math.random() - 0.5) * 32,
+          x: ix + (Math.random() - 0.5) * 30,
+          y: iy + (Math.random() - 0.5) * 30,
           vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 3.2,
-          size: 5 + Math.random() * 12,
-          rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.28,
-          alpha: 0.92
+          size: 5 + Math.random() * 11,
+          rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.25,
+          alpha: 0.9
         });
       }
 
@@ -1395,8 +1459,9 @@
       const tx = viewW * (0.44 + Math.random() * 0.12);
       const ty = viewH * (0.38 + Math.random() * 0.14);
 
+      crackCanvasClean = false;
       playTone(1100, 220, 0.11, "sawtooth", 0, 0.22);
-      activeBullets.push({ sx, sy, tx, ty, start: now, dur: 150, hit: false });
+      activeBullets.push({ sx, sy, tx, ty, start: now, dur: 145, hit: false });
       statusEl.textContent = `Finger gun fired (${fromSource})!`;
     }
 
@@ -1406,9 +1471,18 @@
       glassShards = [];
       activeBullets = [];
       crackCtx.clearRect(0, 0, viewW, viewH);
+      crackCanvasClean = true;
     }
 
     function drawCracks(now) {
+      if (!crackActive && activeBullets.length === 0) {
+        if (!crackCanvasClean) {
+          crackCtx.clearRect(0, 0, viewW, viewH);
+          crackCanvasClean = true;
+        }
+        return;
+      }
+      crackCanvasClean = false;
       crackCtx.clearRect(0, 0, viewW, viewH);
 
       for (let i = activeBullets.length - 1; i >= 0; i--) {
@@ -1420,20 +1494,8 @@
         const tailX = b.sx + (b.tx - b.sx) * tailP;
         const tailY = b.sy + (b.ty - b.sy) * tailP;
 
-        if (p < 0.35) {
-          const mg = crackCtx.createRadialGradient(b.sx, b.sy, 2, b.sx, b.sy, 50 * (1 - p));
-          mg.addColorStop(0, "rgba(255, 250, 200, 0.95)");
-          mg.addColorStop(0.5, "rgba(255, 160, 40, 0.6)");
-          mg.addColorStop(1, "rgba(255, 80, 0, 0)");
-          crackCtx.fillStyle = mg;
-          crackCtx.beginPath(); crackCtx.arc(b.sx, b.sy, 50, 0, Math.PI * 2); crackCtx.fill();
-        }
-
-        const grad = crackCtx.createLinearGradient(tailX, tailY, bx, by);
-        grad.addColorStop(0, "rgba(255, 160, 40, 0)");
-        grad.addColorStop(1, "rgba(255, 240, 160, 0.95)");
-        crackCtx.strokeStyle = grad;
-        crackCtx.lineWidth = 6;
+        crackCtx.strokeStyle = "rgba(255, 225, 130, 0.9)";
+        crackCtx.lineWidth = 5;
         crackCtx.lineCap = "round";
         crackCtx.beginPath(); crackCtx.moveTo(tailX, tailY); crackCtx.lineTo(bx, by); crackCtx.stroke();
 
@@ -1444,9 +1506,7 @@
         crackCtx.rotate(ang);
         crackCtx.scale(scale, scale);
         crackCtx.fillStyle = "#ffd166";
-        crackCtx.beginPath();
-        crackCtx.ellipse(0, 0, 11, 4.5, 0, 0, Math.PI * 2);
-        crackCtx.fill();
+        crackCtx.beginPath(); crackCtx.ellipse(0, 0, 11, 4.5, 0, 0, Math.PI * 2); crackCtx.fill();
         crackCtx.fillStyle = "#fff";
         crackCtx.beginPath(); crackCtx.arc(4, 0, 2.5, 0, Math.PI * 2); crackCtx.fill();
         crackCtx.restore();
@@ -1462,82 +1522,82 @@
       const elapsed = now - crackStartTime;
       if (elapsed >= CRACK_DURATION_MS) { clearCracks(); return; }
 
-      if (elapsed < 160) {
-        crackCtx.fillStyle = `rgba(255, 255, 255, ${(1 - elapsed / 160) * 0.68})`;
+      if (elapsed < 150) {
+        crackCtx.fillStyle = `rgba(255, 255, 255, ${(1 - elapsed / 150) * 0.65})`;
         crackCtx.fillRect(0, 0, viewW, viewH);
       }
 
-      const fade = elapsed > CRACK_DURATION_MS - 1100 ? Math.max(0, (CRACK_DURATION_MS - elapsed) / 1100) : 1;
+      const fade = elapsed > CRACK_DURATION_MS - 1000 ? Math.max(0, (CRACK_DURATION_MS - elapsed) / 1000) : 1;
       crackCtx.save();
       crackCtx.globalAlpha = fade;
 
       for (const imp of crackImpacts) {
-        const g = crackCtx.createRadialGradient(imp.cx, imp.cy, 2, imp.cx, imp.cy, 130);
-        g.addColorStop(0, "rgba(255, 255, 255, 0.7)");
-        g.addColorStop(0.25, "rgba(180, 245, 255, 0.25)");
-        g.addColorStop(1, "rgba(0, 0, 0, 0)");
-        crackCtx.fillStyle = g;
-        crackCtx.beginPath(); crackCtx.arc(imp.cx, imp.cy, 130, 0, Math.PI * 2); crackCtx.fill();
-
         crackCtx.lineCap = "round"; crackCtx.lineJoin = "round";
         for (const l of imp.lines) {
-          crackCtx.strokeStyle = "rgba(0, 0, 0, 0.65)";
+          crackCtx.strokeStyle = "rgba(0, 0, 0, 0.6)";
           crackCtx.lineWidth = l.width + 2;
           crackCtx.beginPath();
           l.pts.forEach((p, idx) => idx === 0 ? crackCtx.moveTo(p.x + 1.5, p.y + 1.5) : crackCtx.lineTo(p.x + 1.5, p.y + 1.5));
           crackCtx.stroke();
 
-          crackCtx.strokeStyle = "rgba(230, 252, 255, 0.94)";
+          crackCtx.strokeStyle = "rgba(230, 252, 255, 0.92)";
           crackCtx.lineWidth = l.width;
           crackCtx.beginPath();
           l.pts.forEach((p, idx) => idx === 0 ? crackCtx.moveTo(p.x, p.y) : crackCtx.lineTo(p.x, p.y));
           crackCtx.stroke();
         }
         for (const ring of imp.rings) {
-          crackCtx.strokeStyle = "rgba(215, 248, 255, 0.62)";
+          crackCtx.strokeStyle = "rgba(215, 248, 255, 0.6)";
           crackCtx.lineWidth = 1.2;
           crackCtx.beginPath();
           ring.forEach((p, idx) => idx === 0 ? crackCtx.moveTo(p.x, p.y) : crackCtx.lineTo(p.x, p.y));
           crackCtx.stroke();
         }
-
         if (imp.isBulletHole) {
           crackCtx.fillStyle = "rgba(6, 10, 14, 0.95)";
           crackCtx.strokeStyle = "rgba(220, 250, 255, 0.9)";
-          crackCtx.lineWidth = 2.2;
+          crackCtx.lineWidth = 2;
           crackCtx.beginPath(); crackCtx.arc(imp.cx, imp.cy, 10, 0, Math.PI * 2);
           crackCtx.fill(); crackCtx.stroke();
         }
       }
 
       for (const s of glassShards) {
-        s.x += s.vx; s.y += s.vy; s.vy += 0.32; s.rot += s.vrot; s.alpha *= 0.985;
+        s.x += s.vx; s.y += s.vy; s.vy += 0.34; s.rot += s.vrot; s.alpha *= 0.98;
         if (s.alpha < 0.04) continue;
         crackCtx.save();
         crackCtx.translate(s.x, s.y); crackCtx.rotate(s.rot);
         crackCtx.globalAlpha = fade * s.alpha;
         crackCtx.fillStyle = "rgba(215, 250, 255, 0.72)";
-        crackCtx.strokeStyle = "rgba(255, 255, 255, 0.95)";
-        crackCtx.lineWidth = 1;
         crackCtx.beginPath();
         crackCtx.moveTo(0, -s.size * 0.6);
         crackCtx.lineTo(s.size * 0.5, s.size * 0.4);
         crackCtx.lineTo(-s.size * 0.45, s.size * 0.35);
         crackCtx.closePath();
-        crackCtx.fill(); crackCtx.stroke();
+        crackCtx.fill();
         crackCtx.restore();
       }
       crackCtx.restore();
     }
 
-    // --- Cozmo / EMO Face Engine + Tire & Fixed-Angle Single-Hand Motion Engine ---
+    // --- Optimized Cozmo / EMO Face Engine ---
     let emotion = "idle", micLevel = 0, lookX = 0, lookY = 0, targetLookX = 0, targetLookY = 0;
     let blinkScale = 1, nextBlink = performance.now() + 2500;
     let emotionResetTimer = null, voiceBarHideTimer = null;
     let emotionChangedAt = performance.now();
+    let lastVbarDraw = 0, lastChassisDraw = 0;
 
+    const EYE_BUF_SIZE = 320, EYE_BUF_HALF = 160;
     const eyeBuf = document.createElement("canvas");
+    eyeBuf.width = EYE_BUF_SIZE; eyeBuf.height = EYE_BUF_SIZE;
     const eyeCtx = eyeBuf.getContext("2d");
+
+    const scanPatCanvas = document.createElement("canvas");
+    scanPatCanvas.width = 4; scanPatCanvas.height = 4;
+    const spCtx = scanPatCanvas.getContext("2d");
+    spCtx.fillStyle = "rgba(0,0,0,0.18)";
+    spCtx.fillRect(0, 0, 4, 1.4);
+    const scanlinePattern = eyeCtx.createPattern(scanPatCanvas, "repeat");
 
     const presets = {
       idle:      { w: 112, h: 128, r: 34, tilt: 0,     topCut: 0,    topSlope: 0,     botCurveL: 0,    botCurveR: 0,    headTilt: 0,     asymL: 1,    asymR: 1,    color: [0, 240, 255] },
@@ -1558,24 +1618,10 @@
       sleepy:    { w: 116, h: 90,  r: 28, tilt: 0.06,  topCut: 0.56, topSlope: -0.08, botCurveL: 0.12, botCurveR: 0.12, headTilt: -0.07, asymL: 1,    asymR: 1,    color: [40, 175, 235] }
     };
 
-    // FIXED Servo Angles (10°..170°) per emotion — NEVER moves when idle!
     const EMOTION_SERVO_DEG = {
-      idle: 20,
-      sleepy: 10,
-      sad: 15,
-      cool: 55,
-      listening: 85,
-      dizzy: 95,
-      thinking: 105,
-      curious: 115,
-      confused: 115,
-      playful: 125,
-      happy: 135,
-      love: 145,
-      angry: 150,
-      excited: 165,
-      surprised: 170,
-      scared: 170
+      idle: 20, sleepy: 10, sad: 15, cool: 55, listening: 85, dizzy: 95,
+      thinking: 105, curious: 115, confused: 115, playful: 125, happy: 135,
+      love: 145, angry: 150, excited: 165, surprised: 170, scared: 170
     };
 
     const spring = {
@@ -1608,22 +1654,17 @@
       }
     }
 
-    // Tire & Fixed-Angle Single Cozmo Lift-Arm State
     const chassis = {
-      wheelL: 0, wheelR: 0,
-      treadPhaseL: 0, treadPhaseR: 0,
-      groundOffset: 0,
-      servoDeg: 20,              // Fixed exact servo degree (10..170)
-      displayDeg: 20,            // Smoothly eased degree for visual arm
-      bodyX: 0, bodyPitch: 0, bodyBob: 0,
-      driveLabel: "IDLE",
-      overrideUntil: 0,
-      overrideFn: null
+      wheelL: 0, wheelR: 0, treadPhaseL: 0, treadPhaseR: 0, groundOffset: 0,
+      servoDeg: 20, displayDeg: 20,
+      bodyX: 0, bodyPitch: 0, bodyBob: 0, driveLabel: "IDLE",
+      overrideUntil: 0, overrideFn: null
     };
 
     function setChassisOverride(durationMs, fn) {
       chassis.overrideUntil = performance.now() + durationMs;
       chassis.overrideFn = fn;
+      chassisNeedsDraw = true;
     }
 
     function updateChassisMotion(now) {
@@ -1637,37 +1678,28 @@
         if (typeof res.deg === "number") targetDeg = res.deg;
         label = res.label;
       } else if (emotion === "angry") {
-        // Keeps moving forward and backward aggressively for a short while
         if (age < 3600) {
           const osc = Math.sin(age * 0.013);
           const surge = osc >= 0 ? 0.96 : -0.96;
           targetL = surge; targetR = surge;
           label = surge > 0 ? "FWD ⇄ REV" : "REV ⇄ FWD";
-        } else {
-          label = "ANGRY";
-        }
+        } else label = "ANGRY";
       } else if (emotion === "happy") {
         if (age < 2400) {
-          const fb = Math.sin(age * 0.01);
-          const wig = Math.sin(age * 0.018) * 0.25;
-          targetL = fb * 0.58 + wig;
-          targetR = fb * 0.58 - wig;
+          const fb = Math.sin(age * 0.01), wig = Math.sin(age * 0.018) * 0.25;
+          targetL = fb * 0.58 + wig; targetR = fb * 0.58 - wig;
           label = fb >= 0 ? "FWD ⇄ REV" : "REV ⇄ FWD";
-        } else {
-          label = "HAPPY";
-        }
+        } else label = "HAPPY";
       } else if (emotion === "excited") {
         if (age < 2600) {
           const fast = Math.sin(age * 0.016);
-          targetL = fast * 0.88;
-          targetR = -fast * 0.88;
+          targetL = fast * 0.88; targetR = -fast * 0.88;
           label = "SPIN ⇄";
         } else label = "EXCITED";
       } else if (emotion === "playful") {
         if (age < 1700) {
           const hop = Math.sin(age * 0.013);
-          targetL = hop * 0.62;
-          targetR = hop * 0.42;
+          targetL = hop * 0.62; targetR = hop * 0.42;
           label = "FWD ⇄ REV";
         } else label = "PLAYFUL";
       } else if (emotion === "love") {
@@ -1715,7 +1747,6 @@
       } else if (emotion === "sleepy") {
         label = "SLEEP";
       } else {
-        // IDLE: 0 wheel movement, 0 servo movement!
         targetL = 0; targetR = 0;
         targetDeg = EMOTION_SERVO_DEG.idle;
         label = "IDLE";
@@ -1723,6 +1754,7 @@
 
       chassis.wheelL += (targetL - chassis.wheelL) * 0.22;
       chassis.wheelR += (targetR - chassis.wheelR) * 0.22;
+      if (chassis.driveLabel !== label) chassisNeedsDraw = true;
       chassis.driveLabel = label;
 
       chassis.treadPhaseL += chassis.wheelL * 0.35;
@@ -1734,13 +1766,25 @@
       chassis.bodyPitch += (avgSpeed * 0.08 - chassis.bodyPitch) * 0.18;
       chassis.bodyBob = Math.abs(avgSpeed) * Math.sin(now * 0.04) * 1.3;
 
-      chassis.servoDeg = Math.max(10, Math.min(170, Math.round(targetDeg)));
+      const nextServo = Math.max(10, Math.min(170, Math.round(targetDeg)));
+      if (nextServo !== chassis.servoDeg) chassisNeedsDraw = true;
+      chassis.servoDeg = nextServo;
       chassis.displayDeg += (chassis.servoDeg - chassis.displayDeg) * 0.22;
+
+      if (Math.abs(chassis.wheelL) > 0.015 || Math.abs(chassis.wheelR) > 0.015 || Math.abs(chassis.servoDeg - chassis.displayDeg) > 0.4 || Math.abs(chassis.bodyX) > 0.2) {
+        chassisNeedsDraw = true;
+      }
     }
 
-    function drawChassisWindow(eyeColor) {
-      const w = Math.max(120, chassisCanvas.parentElement?.clientWidth || 296);
-      const h = Math.max(54, chassisCanvas.parentElement?.clientHeight || 86);
+    // Draws cleanly in fixed virtual 280x82 coordinates scaled automatically to #chassisWindow!
+    function drawChassisWindow(eyeColor, now) {
+      if (!chassisNeedsDraw || now - lastChassisDraw < 32) return;
+      lastChassisDraw = now;
+      if (Math.abs(chassis.wheelL) <= 0.015 && Math.abs(chassis.wheelR) <= 0.015 && Math.abs(chassis.servoDeg - chassis.displayDeg) <= 0.4 && Math.abs(chassis.bodyX) <= 0.2) {
+        chassisNeedsDraw = false;
+      }
+
+      const w = 280, h = 82;
       chassisCtx.clearRect(0, 0, w, h);
 
       const groundY = h - 14;
@@ -1756,7 +1800,7 @@
         }
       }
 
-      const rx = Math.round(w * 0.24) + chassis.bodyX;
+      const rx = 68 + chassis.bodyX;
       const ry = groundY - 2 + chassis.bodyBob;
 
       chassisCtx.save();
@@ -1825,7 +1869,6 @@
         chassisCtx.stroke();
       }
 
-      // Single Cozmo-Style Lift Arm driven by FIXED servo degree (10°..170°)
       const armNorm = Math.max(0, Math.min(1, (chassis.displayDeg - 10) / 160));
       const pivotX = 4, pivotY = -21;
       const armAngle = 0.36 - armNorm * 1.44;
@@ -1849,8 +1892,7 @@
       chassisCtx.beginPath(); chassisCtx.arc(pivotX, pivotY, 3, 0, Math.PI * 2); chassisCtx.fill();
       chassisCtx.restore();
 
-      // --- Right Side Telemetry Readout (Drive + Fixed Servo Degrees) ---
-      const tx = Math.round(w * 0.55);
+      const tx = 156;
       chassisCtx.fillStyle = eyeColor;
       chassisCtx.font = "700 10.5px system-ui, sans-serif";
       chassisCtx.fillText(chassis.driveLabel, tx, 18);
@@ -1859,7 +1901,7 @@
       chassisCtx.font = "600 9px system-ui, sans-serif";
       chassisCtx.fillText("TIRES", tx, 33);
 
-      const barX = tx + 38, barW = Math.max(20, w - barX - 10);
+      const barX = tx + 38, barW = 74;
       chassisCtx.fillStyle = "rgba(255,255,255,0.12)";
       drawRoundedRect(chassisCtx, barX, 26, barW, 6.5, 3);
       chassisCtx.fill();
@@ -1891,7 +1933,7 @@
 
       chassisCtx.fillStyle = "rgba(210, 245, 255, 0.72)";
       chassisCtx.font = "600 9px system-ui, sans-serif";
-      chassisCtx.fillText(`MOOD: ${emotion.toUpperCase()}`, tx, 74);
+      chassisCtx.fillText(`MOOD: ${emotion.toUpperCase()}`, tx, 73);
     }
 
     function showVoiceBar(durationMs = 2800) {
@@ -1900,7 +1942,7 @@
       clearTimeout(voiceBarHideTimer);
       if (durationMs > 0) {
         voiceBarHideTimer = setTimeout(() => {
-          if (emotion !== "listening" && !isThinking && !isRobotSpeaking) {
+          if (emotion !== "listening" && !isThinking && !isRobotSpeaking && !isBlackjackOpen()) {
             voiceBar.classList.remove("active");
           }
         }, durationMs);
@@ -1927,6 +1969,7 @@
         spring.vw += 12;
         spring.vh -= 12;
         emotionChangedAt = performance.now();
+        chassisNeedsDraw = true;
       }
       emotion = name;
       updateEdgeGlow();
@@ -1946,16 +1989,15 @@
       scheduleIdleReturn(delay);
     }
 
-    // Subtle eye-look glances in idle (NO emotion/servo changes!)
     setInterval(() => {
       if (emotion === "idle" || emotion === "listening" || emotion === "curious") {
-        targetLookX = (Math.random() - 0.5) * 52;
-        targetLookY = (Math.random() - 0.5) * 24;
+        targetLookX = (Math.random() - 0.5) * 44;
+        targetLookY = (Math.random() - 0.5) * 20;
       } else if (emotion === "thinking") {
-        targetLookX = (Math.random() > 0.5 ? 1 : -1) * (18 + Math.random() * 18);
-        targetLookY = -22 - Math.random() * 10;
+        targetLookX = (Math.random() > 0.5 ? 1 : -1) * (16 + Math.random() * 14);
+        targetLookY = -20 - Math.random() * 8;
       }
-    }, 2000);
+    }, 2100);
 
     function drawHeart(c, x, y, size) {
       c.beginPath();
@@ -1968,21 +2010,13 @@
       c.closePath();
     }
 
-    function drawEye(x, y, rawW, rawH, r, tilt, topCut, topSlope, botCurve, eyeColor, isLeft, now) {
-      const w = Math.max(8, rawW);
-      const h = Math.max(6, rawH);
-      const pad = 64;
-      const bw = Math.ceil(Math.max(36, w + pad * 2));
-      const bh = Math.ceil(Math.max(36, h + pad * 2));
-      if (eyeBuf.width !== bw || eyeBuf.height !== bh) {
-        eyeBuf.width = bw;
-        eyeBuf.height = bh;
-      } else {
-        eyeCtx.clearRect(0, 0, bw, bh);
-      }
+    function drawEye(x, y, rawW, rawH, r, tilt, topCut, topSlope, botCurve, eyeColor, cr, cg, cb, isLeft, now) {
+      const w = Math.min(200, Math.max(8, rawW));
+      const h = Math.min(200, Math.max(6, rawH));
 
+      eyeCtx.clearRect(0, 0, EYE_BUF_SIZE, EYE_BUF_SIZE);
       eyeCtx.save();
-      eyeCtx.translate(bw / 2, bh / 2);
+      eyeCtx.translate(EYE_BUF_HALF, EYE_BUF_HALF);
       eyeCtx.fillStyle = eyeColor;
 
       if (emotion === "love") {
@@ -2041,12 +2075,12 @@
 
         if (emotion === "dizzy") {
           eyeCtx.strokeStyle = "#000";
-          eyeCtx.lineWidth = 4.5;
+          eyeCtx.lineWidth = Math.max(2, Math.min(w, h) * 0.045);
           eyeCtx.lineCap = "round";
           eyeCtx.beginPath();
           const dir = isLeft ? 1 : -1;
           const spin = now * 0.012 * dir;
-          for (let a = 0; a < Math.PI * 4.2; a += 0.25) {
+          for (let a = 0; a < Math.PI * 4.2; a += 0.3) {
             const sr = (a / (Math.PI * 4.2)) * Math.min(w, h) * 0.34;
             const px = Math.cos(a + spin) * sr;
             const py = Math.sin(a + spin) * sr;
@@ -2066,27 +2100,31 @@
       }
 
       eyeCtx.globalCompositeOperation = "destination-out";
-      eyeCtx.fillStyle = "rgba(0,0,0,0.16)";
-      for (let sy = -h; sy < h; sy += 4) {
-        eyeCtx.fillRect(-w, sy, w * 2, 1.3);
-      }
+      eyeCtx.fillStyle = scanlinePattern;
+      eyeCtx.fillRect(-w, -h, w * 2, h * 2);
       eyeCtx.restore();
 
       ctx.save();
       ctx.translate(x, y);
+      if (emotion !== "sleepy") {
+        const gr = Math.max(w, h) * 0.88;
+        const glow = ctx.createRadialGradient(0, 0, gr * 0.2, 0, 0, gr);
+        glow.addColorStop(0, `rgba(${cr},${cg},${cb},0.28)`);
+        glow.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(0, 0, gr, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.rotate(tilt);
-      ctx.shadowColor = eyeColor;
-      ctx.shadowBlur = emotion === "sleepy" ? 10 : 18;
-      ctx.drawImage(eyeBuf, -bw / 2, -bh / 2);
+      ctx.drawImage(eyeBuf, -EYE_BUF_HALF, -EYE_BUF_HALF);
       ctx.restore();
     }
 
     function drawMouth(eyeColor, now) {
       const mouthY = 66 + Math.max(0, (spring.h - 125) * 0.2);
 
-      mouthAlpha += ((ttsEnabled ? 1 : 0) - mouthAlpha) * 0.18;
+      mouthAlpha += ((ttsEnabled || isRobotSpeaking ? 1 : 0) - mouthAlpha) * 0.18;
 
-      if (!ttsEnabled && zipAnimActive) {
+      if (!ttsEnabled && !isRobotSpeaking && zipAnimActive) {
         const elapsed = now - zipStartTime;
         if (elapsed >= ZIP_TOTAL_MS) { zipAnimActive = false; return; }
 
@@ -2104,7 +2142,6 @@
         ctx.scale(Math.max(0.02, scaleX), Math.max(0.05, 1 - easeVanish * 0.45));
         ctx.globalAlpha = fadeAlpha;
         ctx.strokeStyle = eyeColor; ctx.fillStyle = eyeColor;
-        ctx.shadowColor = eyeColor; ctx.shadowBlur = 12;
         ctx.lineCap = "round"; ctx.lineJoin = "round";
 
         if (sliderX > leftX + 2) {
@@ -2143,7 +2180,6 @@
       ctx.save();
       ctx.globalAlpha = mouthAlpha;
       ctx.strokeStyle = eyeColor; ctx.fillStyle = eyeColor;
-      ctx.shadowColor = eyeColor; ctx.shadowBlur = 12;
       ctx.lineCap = "round"; ctx.lineJoin = "round";
 
       if (isRobotSpeaking) {
@@ -2189,12 +2225,8 @@
       ctx.restore();
     }
 
-    // --- Cute Robot Hand Drawn DIRECTLY Under the Face for RPS ---
     const rpsState = {
-      active: false,
-      pose: "rock",
-      bounceStart: 0,
-      timers: []
+      active: false, pose: "rock", bounceStart: 0, timers: []
     };
 
     function drawCuteRobotHandUnderFace(eyeColor, now) {
@@ -2211,8 +2243,6 @@
 
       ctx.strokeStyle = eyeColor;
       ctx.fillStyle = "#081924";
-      ctx.shadowColor = eyeColor;
-      ctx.shadowBlur = 14;
       ctx.lineWidth = 3;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
@@ -2338,12 +2368,6 @@
 
     function loop(now) {
       try {
-        const curW = stageEl.clientWidth || viewW;
-        const curH = stageEl.clientHeight || viewH;
-        if (curW > 40 && curH > 40 && (Math.abs(curW - viewW) > 2 || Math.abs(curH - viewH) > 2)) {
-          resize();
-        }
-
         const target = presets[emotion] || presets.idle;
         micLevel *= 0.92;
         const boost = emotion === "listening" ? micLevel * 24 : 0;
@@ -2366,7 +2390,8 @@
         spring.cr += (target.color[0] - spring.cr) * 0.12;
         spring.cg += (target.color[1] - spring.cg) * 0.12;
         spring.cb += (target.color[2] - spring.cb) * 0.12;
-        const eyeColor = `rgb(${Math.round(spring.cr)},${Math.round(spring.cg)},${Math.round(spring.cb)})`;
+        const rC = Math.round(spring.cr), gC = Math.round(spring.cg), bC = Math.round(spring.cb);
+        const eyeColor = `rgb(${rC},${gC},${bC})`;
 
         if (!isBlackjackOpen()) {
           const hop = emotion === "excited"
@@ -2399,10 +2424,11 @@
           ctx.fillStyle = "#000";
           ctx.fillRect(0, 0, viewW, viewH);
 
-          const faceScale = Math.max(0.28, Math.min(1, viewW / 440, viewH / (rpsState.active ? 385 : 325)));
+          // Eyes & mouth shrink cleanly to fit ANY small adjusted screen!
+          const faceScale = Math.max(0.16, Math.min(1, viewW / 470, viewH / (rpsState.active ? 430 : 350)));
           const cx = viewW / 2 + lookX * faceScale + shake;
-          const cy = viewH * (rpsState.active ? 0.34 : 0.42) + lookY * faceScale + hop * faceScale;
-          const gap = 152;
+          const cy = viewH * (rpsState.active ? 0.33 : 0.41) + lookY * faceScale + hop * faceScale;
+          const gap = 148;
 
           const turn = lookX / 90;
           const pScaleL = 1 + turn * 0.06;
@@ -2417,20 +2443,21 @@
           const wBlinkL = (1 - bScaleL) * 16;
           const wBlinkR = (1 - bScaleR) * 16;
 
-          drawEye(lx, ly, ((spring.w * spring.asymL * pScaleL) + wBlinkL) * faceScale, (spring.h * spring.asymL * bScaleL) * faceScale, spring.r * faceScale, spring.headTilt - spring.tilt, spring.topCut, spring.topSlope, spring.botCurveL, eyeColor, true, now);
-          drawEye(rx, ry, ((spring.w * spring.asymR * pScaleR) + wBlinkR) * faceScale, (spring.h * spring.asymR * bScaleR) * faceScale, spring.r * faceScale, spring.headTilt + spring.tilt, spring.topCut, spring.topSlope, spring.botCurveR, eyeColor, false, now);
+          drawEye(lx, ly, ((spring.w * spring.asymL * pScaleL) + wBlinkL) * faceScale, (spring.h * spring.asymL * bScaleL) * faceScale, spring.r * faceScale, spring.headTilt - spring.tilt, spring.topCut, spring.topSlope, spring.botCurveL, eyeColor, rC, gC, bC, true, now);
+          drawEye(rx, ry, ((spring.w * spring.asymR * pScaleR) + wBlinkR) * faceScale, (spring.h * spring.asymR * bScaleR) * faceScale, spring.r * faceScale, spring.headTilt + spring.tilt, spring.topCut, spring.topSlope, spring.botCurveR, eyeColor, rC, gC, bC, false, now);
 
           drawOverlays(cx, cy, gap, eyeColor, faceScale, now);
         }
 
-        if (emotion === "listening" || isBlackjackOpen()) {
-          vbars.forEach((b, i) => {
-            b.style.height = Math.min(30, Math.max(5, 6 + micLevel * 20 * (1 - Math.abs(i - 3) * 0.18) + (Math.sin(now * 0.016 + i * 1.2) * 0.5 + 0.5) * 5)) + "px";
-          });
+        if ((emotion === "listening" || isBlackjackOpen()) && voiceBar.classList.contains("active") && now - lastVbarDraw > 65) {
+          lastVbarDraw = now;
+          for (let i = 0; i < vbars.length; i++) {
+            vbars[i].style.height = Math.min(26, Math.max(4, 5 + micLevel * 16 * (1 - Math.abs(i - 3) * 0.18) + (Math.sin(now * 0.016 + i * 1.2) * 0.5 + 0.5) * 4)) + "px";
+          }
         }
 
         updateChassisMotion(now);
-        if (!isBlackjackOpen()) drawChassisWindow(eyeColor);
+        if (!isBlackjackOpen()) drawChassisWindow(eyeColor, now);
         drawCracks(now);
       } catch (err) {
         console.error("Render error recovered:", err);
@@ -2439,12 +2466,12 @@
     }
     requestAnimationFrame(loop);
 
-    // --- Optimized Hidden Camera Vision (Better Angle Math, RPS Protected from Punch/Gun) ---
+    // --- Optimized Hidden Camera Vision (Strict Thumbs-Up, Zero False Love Spam!) ---
     let camActive = false, camStream = null, handLandmarker = null, visionLoading = false;
     let lastVideoTime = -1, lastProcessTime = 0;
-    let rpsVoteBuf = []; // Multi-frame smoothing for RPS accuracy
+    let rpsVoteBuf = [];
     let lastWaveTriggerAt = 0, lastPunchAt = 0, lastRudeAt = 0, lastFriendlyAt = 0, lastGunAt = 0;
-    let rudeCandidate = null, rudeStreak = 0;
+    let rudeCandidate = null, rudeStreak = 0, friendlyStreak = 0;
     const handHistory = [];
     const GESTURE_EMOJI = { rock: "✊", paper: "✋", scissors: "✌️" };
 
@@ -2452,7 +2479,6 @@
       return Math.hypot(a.x - b.x, a.y - b.y);
     }
 
-    // Joint angle in degrees at vertex b (a -> b -> c). Straight finger ~160-180°, bent < 115°.
     function jointAngleDeg(a, b, c) {
       const v1x = a.x - b.x, v1y = a.y - b.y;
       const v2x = c.x - b.x, v2y = c.y - b.y;
@@ -2463,27 +2489,22 @@
     }
 
     function classifyHandLandmarks(lm) {
-      const wrist = lm[0];
-      const midMcp = lm[9];
+      const wrist = lm[0], midMcp = lm[9];
       const palmSize = Math.max(0.02, dist2D(wrist, midMcp));
 
-      const isExtended = (tip, dip, pip, mcp) => {
-        const straightPip = jointAngleDeg(lm[mcp], lm[pip], lm[dip]) > 134;
-        const farFromWrist = dist2D(wrist, lm[tip]) > dist2D(wrist, lm[pip]) * 1.07;
-        return straightPip && farFromWrist;
-      };
+      const isExtended = (tip, dip, pip, mcp) =>
+        jointAngleDeg(lm[mcp], lm[pip], lm[dip]) > 134 &&
+        dist2D(wrist, lm[tip]) > dist2D(wrist, lm[pip]) * 1.07;
 
-      const isCurled = (tip, dip, pip, mcp) => {
-        const bent = jointAngleDeg(lm[mcp], lm[pip], lm[dip]) < 120;
-        const closeToPalm = dist2D(wrist, lm[tip]) < dist2D(wrist, lm[pip]) * 1.08;
-        return bent || closeToPalm;
-      };
+      const isCurled = (tip, dip, pip, mcp) =>
+        jointAngleDeg(lm[mcp], lm[pip], lm[dip]) < 120 ||
+        dist2D(wrist, lm[tip]) < dist2D(wrist, lm[pip]) * 1.08;
 
       const idxExt = isExtended(8, 7, 6, 5);
       const midExt = isExtended(12, 11, 10, 9);
       const rngExt = isExtended(16, 15, 14, 13);
       const pnkExt = isExtended(20, 19, 18, 17);
-      const extCount = [idxExt, midExt, rngExt, pnkExt].filter(Boolean).length;
+      const extCount = (idxExt ? 1 : 0) + (midExt ? 1 : 0) + (rngExt ? 1 : 0) + (pnkExt ? 1 : 0);
 
       const idxCurled = isCurled(8, 7, 6, 5);
       const midCurled = isCurled(12, 11, 10, 9);
@@ -2493,18 +2514,22 @@
       const thumbToIndexBase = dist2D(lm[4], lm[5]);
       const hammerRatio = thumbToIndexBase / palmSize;
       const thumbCurled = dist2D(lm[4], lm[9]) < palmSize * 0.92 || thumbToIndexBase < palmSize * 0.62;
+      const thumbStraight = jointAngleDeg(lm[2], lm[3], lm[4]) > 148;
 
+      // Strict deliberate Thumbs Up: all 4 curled, thumb straight & clearly raised high above knuckle & wrist
       const thumbsUp =
-        extCount === 0 &&
-        lm[4].y < lm[3].y && lm[3].y < lm[2].y &&
-        lm[4].y < wrist.y - palmSize * 0.25 &&
-        thumbToIndexBase > palmSize * 0.45;
+        extCount === 0 && idxCurled && midCurled && rngCurled && pnkCurled &&
+        thumbStraight &&
+        lm[4].y < lm[5].y - palmSize * 0.45 &&
+        lm[4].y < wrist.y - palmSize * 0.65 &&
+        dist2D(lm[4], lm[6]) > palmSize * 0.55;
 
       const thumbsDown =
-        extCount === 0 &&
-        lm[4].y > lm[3].y + 0.012 && lm[3].y > lm[2].y &&
-        lm[4].y > wrist.y + palmSize * 0.5 &&
-        thumbToIndexBase > palmSize * 0.5;
+        extCount === 0 && idxCurled && midCurled && rngCurled && pnkCurled &&
+        thumbStraight &&
+        lm[4].y > lm[3].y + 0.014 && lm[3].y > lm[2].y &&
+        lm[4].y > wrist.y + palmSize * 0.55 &&
+        thumbToIndexBase > palmSize * 0.52;
 
       const middleFinger =
         midExt && idxCurled && rngCurled && pnkCurled &&
@@ -2527,10 +2552,10 @@
     }
 
     function getSmoothedRpsGesture(now) {
-      const recent = rpsVoteBuf.filter(v => now - v.t < 950).map(v => v.g);
-      if (!recent.length) return null;
       const counts = { rock: 0, paper: 0, scissors: 0 };
-      recent.forEach(g => { if (counts[g] !== undefined) counts[g]++; });
+      for (let i = 0; i < rpsVoteBuf.length; i++) {
+        if (now - rpsVoteBuf[i].t < 950) counts[rpsVoteBuf[i].g]++;
+      }
       let best = null, bestN = 0;
       for (const k of ["rock", "paper", "scissors"]) {
         if (counts[k] > bestN) { best = k; bestN = counts[k]; }
@@ -2572,7 +2597,6 @@
           setEmotion("excited", 0, true);
           playTone(b.freq, b.freq * 1.18, 0.11, "triangle", 0, 0.14);
           if (ttsEnabled) speakSpeech(b.pose);
-
           setChassisOverride(650, () => ({ l: 0.25, r: -0.25, deg: b.deg, label: "RPS!" }));
         }, b.delay);
         rpsState.timers.push(t);
@@ -2590,7 +2614,6 @@
         rpsStatusPill.textContent = `SHOOT! ${GESTURE_EMOJI[bot]}`;
         setChassisOverride(900, () => ({ l: 0, r: 0, deg: botDeg, label: bot.toUpperCase() }));
 
-        // Wait 260ms right after SHOOT! so human finishes forming their sign cleanly
         const settleTimer = setTimeout(() => {
           if (!rpsState.active) return;
           const user = getSmoothedRpsGesture(performance.now());
@@ -2663,9 +2686,9 @@
             numHands: 1
           });
         }
-        statusEl.textContent = "Camera vision ready (hidden background mode)";
+        statusEl.textContent = "Mic & Camera ready!";
       } catch (err) {
-        statusEl.textContent = "Hand vision failed to load: " + err.message;
+        statusEl.textContent = "Hand vision failed: " + err.message;
       } finally {
         visionLoading = false;
       }
@@ -2676,8 +2699,9 @@
       if (!camActive) return;
       requestAnimationFrame(processCameraFrame);
 
-      // Mobile-optimized throttle: ~18 FPS during RPS, ~11 FPS normally
-      const intervalMs = rpsState.active ? 55 : 88;
+      if (isBlackjackOpen() || isAnswerOpen() || isTimerActive() || adjustOverlay.classList.contains("active")) return;
+
+      const intervalMs = rpsState.active ? 70 : 125;
       if (now - lastProcessTime < intervalMs || camVideo.readyState < 2) return;
       lastProcessTime = now;
 
@@ -2698,36 +2722,41 @@
           while (handHistory.length && now - handHistory[0].t > 550) handHistory.shift();
 
           if (emotion === "idle" || emotion === "curious" || emotion === "listening") {
-            targetLookX = (0.5 - cx) * 70;
-            targetLookY = (cy - 0.5) * 40;
+            targetLookX = (0.5 - cx) * 48;
+            targetLookY = (cy - 0.5) * 28;
           }
 
-          // STOP looking for punch & gunshot while Rock-Paper-Scissors is playing!
           if (!rpsState.active) {
-            // 1) Close-Fist Punch Detection
-            const recentSizes = handHistory.filter(h => now - h.t < 420).map(h => h.size);
-            const minRecentSize = recentSizes.length ? Math.min(...recentSizes) : palmSize;
-            const isPunchClose =
-              closedFist &&
-              palmSize >= 0.25 &&
-              (palmSize - minRecentSize >= 0.05 || palmSize >= 0.31);
+            let minRecentSize = palmSize;
+            let maxHammer = hammerRatio;
+            let maxGunY = cy;
+            let gunCount = 0;
+            let minX = cx, maxX = cx;
 
-            if (isPunchClose && now - lastPunchAt > 3600) {
+            for (let i = 0; i < handHistory.length; i++) {
+              const h = handHistory[i];
+              if (now - h.t < 420 && h.size < minRecentSize) minRecentSize = h.size;
+              if (h.gesture === "gun" && now - h.t < 400) {
+                gunCount++;
+                if (h.hammerRatio > maxHammer) maxHammer = h.hammerRatio;
+                if (h.y > maxGunY) maxGunY = h.y;
+              }
+              if (h.x < minX) minX = h.x;
+              if (h.x > maxX) maxX = h.x;
+            }
+
+            // 1) Close-Fist Punch Detection
+            if (closedFist && palmSize >= 0.25 && (palmSize - minRecentSize >= 0.05 || palmSize >= 0.31) && now - lastPunchAt > 3600) {
               lastPunchAt = now;
-              rudeStreak = 0;
+              rudeStreak = 0; friendlyStreak = 0;
               triggerPunch("close fist");
               return;
             }
 
             // 2) Finger Gun Aim & Fire
             if (gesture === "gun" && now - lastGunAt > 3400) {
-              const recentGun = handHistory.filter(h => h.gesture === "gun" && now - h.t < 400);
-              const maxHammer = recentGun.length ? Math.max(...recentGun.map(h => h.hammerRatio)) : hammerRatio;
-              const maxY = recentGun.length ? Math.max(...recentGun.map(h => h.y)) : cy;
-
               const hammerDropped = maxHammer > 0.60 && hammerRatio < maxHammer - 0.14;
-              const gunFlicked = recentGun.length >= 2 && (maxY - cy) > 0.042;
-
+              const gunFlicked = gunCount >= 2 && (maxGunY - cy) > 0.042;
               if (hammerDropped || gunFlicked) {
                 lastGunAt = now;
                 triggerGunshot(cx, cy, "finger gun");
@@ -2735,12 +2764,20 @@
               }
             }
 
+            // Never interrupt active listening, thinking, speaking, or recent text/voice chat with passive gestures!
+            const busyChatting = isThinking || isRobotSpeaking || emotion === "listening" || (now - lastUserInteractionAt < 6000);
+            if (busyChatting) {
+              rudeStreak = 0; friendlyStreak = 0;
+              return;
+            }
+
             // 3) Disrespectful Gestures (4-frame stability check)
             if (gesture === "middle_finger" || gesture === "thumbs_down") {
+              friendlyStreak = 0;
               if (rudeCandidate === gesture) rudeStreak++;
               else { rudeCandidate = gesture; rudeStreak = 1; }
 
-              if (rudeStreak >= 4 && now - lastRudeAt > 4200) {
+              if (rudeStreak >= 4 && now - lastRudeAt > 5000) {
                 lastRudeAt = now;
                 rudeStreak = 0;
                 const isMid = gesture === "middle_finger";
@@ -2758,45 +2795,49 @@
               rudeStreak = 0;
             }
 
-            // 4) Friendly Thumbs Up 👍
+            // 4) Strict Deliberate Thumbs Up (6-frame streak + 15s cooldown -> NO false love spam!)
             if (gesture === "thumbs_up") {
-              if (!crackActive && now - lastFriendlyAt > 4500) {
+              friendlyStreak++;
+              if (friendlyStreak >= 6 && !crackActive && now - lastFriendlyAt > 15000) {
                 lastFriendlyAt = now;
+                friendlyStreak = 0;
                 setEmotion("love", 2400);
                 if (ttsEnabled) speakReply("Aww, thank you!");
               }
               return;
+            } else {
+              friendlyStreak = 0;
             }
 
             // 5) Friendly Wave 👋
-            if (gesture === "paper" && handHistory.length >= 4) {
-              const xs = handHistory.map(h => h.x);
-              if (Math.max(...xs) - Math.min(...xs) > 0.11 && !crackActive && now - lastWaveTriggerAt > 5000) {
-                lastWaveTriggerAt = now;
-                setEmotion("happy", 2600);
-                setChassisOverride(1100, (t) => ({
-                  l: Math.sin(t * 0.014) * 0.4,
-                  r: -Math.sin(t * 0.014) * 0.4,
-                  deg: 145,
-                  label: "WAVE!"
-                }));
-                if (ttsEnabled) speakReply("Hi there!");
-              }
+            if (gesture === "paper" && handHistory.length >= 4 && (maxX - minX) > 0.12 && !crackActive && now - lastWaveTriggerAt > 8000) {
+              lastWaveTriggerAt = now;
+              setEmotion("happy", 2400);
+              setChassisOverride(1100, (t) => ({
+                l: Math.sin(t * 0.014) * 0.4,
+                r: -Math.sin(t * 0.014) * 0.4,
+                deg: 145,
+                label: "WAVE!"
+              }));
+              if (ttsEnabled) speakReply("Hi there!");
             }
           }
         } else {
           rudeCandidate = null;
           rudeStreak = 0;
+          friendlyStreak = 0;
         }
       }
     }
 
+    let camStarting = false;
     async function startCamera(silent = false) {
-      if (camActive) return;
+      if (camActive || camStarting) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        statusEl.textContent = "Camera not supported in this browser.";
+        statusEl.textContent = "Camera not supported.";
         return;
       }
+      camStarting = true;
       try {
         camStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user", width: { ideal: 240 }, height: { ideal: 180 }, frameRate: { ideal: 15, max: 20 } },
@@ -2806,12 +2847,13 @@
         await camVideo.play();
         camActive = true;
         camBtn.textContent = "🛑 Stop Camera (Hidden)";
-        statusEl.textContent = "Camera ON (Hidden & Optimized)";
         if (!silent) playEmotionSound("listening");
         ensureHandLandmarker();
         requestAnimationFrame(processCameraFrame);
       } catch (err) {
-        statusEl.textContent = "Camera error: " + err.message;
+        statusEl.textContent = "Camera waiting for permission...";
+      } finally {
+        camStarting = false;
       }
     }
 
@@ -2858,14 +2900,8 @@
     const bjVoiceHints = document.getElementById("bjVoiceHints");
 
     const bj = {
-      deck: [],
-      dealer: [],
-      hands: [], // [{ cards: [], doubled: false, done: false, label: "" }]
-      activeIdx: 0,
-      inProgress: false,
-      revealDealer: false,
-      playerWins: 0,
-      botWins: 0
+      deck: [], dealer: [], hands: [], activeIdx: 0,
+      inProgress: false, revealDealer: false, playerWins: 0, botWins: 0
     };
 
     function isBlackjackOpen() { return bjScreen.classList.contains("active"); }
@@ -2907,9 +2943,7 @@
     function canSplit() {
       const h = bj.hands[0];
       return Boolean(
-        bj.inProgress &&
-        bj.hands.length === 1 &&
-        h && h.cards.length === 2 &&
+        bj.inProgress && bj.hands.length === 1 && h && h.cards.length === 2 &&
         cardBjValue(h.cards[0]) === cardBjValue(h.cards[1])
       );
     }
@@ -2964,7 +2998,6 @@
       bjDealerValEl.textContent = bj.revealDealer ? dVal : `${dVal} + ?`;
       bjScoreEl.textContent = `You ${bj.playerWins} · Nori ${bj.botWins}`;
 
-      // Show non-clickable valid voice options!
       const opts = [];
       if (bj.inProgress) {
         opts.push({ txt: '🎤 "Hit"', cls: "" });
@@ -2994,7 +3027,6 @@
       stageEl.classList.add("bj-open");
       bjScreen.classList.add("active");
 
-      // Automatically put Nori in listening mode!
       if (!micActive) startMic(true);
       updateEdgeGlow();
       dealBlackjackHand();
@@ -3040,13 +3072,9 @@
       const val = handTotal(h.cards);
 
       if (val > 21) {
-        h.done = true;
-        h.result = "BUST";
-        if (bj.activeIdx + 1 < bj.hands.length) {
-          advanceOrFinishBj();
-        } else {
-          bjResolveDealer();
-        }
+        h.done = true; h.result = "BUST";
+        if (bj.activeIdx + 1 < bj.hands.length) advanceOrFinishBj();
+        else bjResolveDealer();
       } else if (val === 21) {
         h.done = true;
         advanceOrFinishBj();
@@ -3074,8 +3102,7 @@
       h.cards.push(bj.deck.pop());
       h.done = true;
       playTone(820, 1120, 0.09, "triangle", 0, 0.12);
-      const val = handTotal(h.cards);
-      if (val > 21) h.result = "BUST";
+      if (handTotal(h.cards) > 21) h.result = "BUST";
       advanceOrFinishBj();
     }
 
@@ -3114,21 +3141,10 @@
       bj.hands.forEach((h) => {
         const pVal = handTotal(h.cards);
         const stake = h.doubled ? 2 : 1;
-        if (pVal > 21) {
-          h.result = "BUST";
-          bj.botWins += stake;
-          netWins -= stake;
-        } else if (dVal > 21 || pVal > dVal) {
-          h.result = "WIN";
-          bj.playerWins += stake;
-          netWins += stake;
-        } else if (dVal > pVal) {
-          h.result = "LOSE";
-          bj.botWins += stake;
-          netWins -= stake;
-        } else {
-          h.result = "PUSH";
-        }
+        if (pVal > 21) { h.result = "BUST"; bj.botWins += stake; netWins -= stake; }
+        else if (dVal > 21 || pVal > dVal) { h.result = "WIN"; bj.playerWins += stake; netWins += stake; }
+        else if (dVal > pVal) { h.result = "LOSE"; bj.botWins += stake; netWins -= stake; }
+        else h.result = "PUSH";
       });
 
       if (netWins > 0) {
@@ -3194,7 +3210,7 @@
       const data = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`, 3600);
       if (data.status !== "ok" || !Array.isArray(data.items)) return { text: "", sources: [] };
       const lines = [], srcs = [];
-      for (const item of data.items.slice(0, 5)) {
+      for (const item of data.items.slice(0, 4)) {
         const title = (item.title || "").trim();
         const link = (item.link || "").trim();
         const pubDate = (item.pubDate || "").slice(0, 16);
@@ -3294,19 +3310,21 @@
         }
       }
 
-      return { text: snippets.join("\n\n"), sources };
+      return { text: snippets.join("\n\n"), sources: dedupeSources(sources, 3) };
     }
 
     // --- Fast Local Command & Mode Matching ---
-    function tryLocalCommand(cmdText) {
+    function tryLocalCommand(cmdText, forceVoice = false) {
       const lower = cmdText.toLowerCase().trim();
 
       if (adjustOverlay.classList.contains("active") && /\b(done|save|finish|stop adjust|exit adjust)\b/i.test(lower)) {
         stopAdjustMode();
+        if (forceVoice) speakSpeech("Screen size saved.");
         return true;
       }
       if (/\b(adjust\s+(?:the\s+)?screen|resize\s+(?:the\s+)?screen|screen\s+size|set\s+screen)\b/i.test(lower)) {
         startAdjustMode();
+        if (forceVoice) speakSpeech("Adjust mode started.");
         return true;
       }
 
@@ -3315,7 +3333,7 @@
         setEmotion("happy", 2400);
         heardText.textContent = "💖 Forgiven!";
         showVoiceBar(2200);
-        if (ttsEnabled) speakReply("It's okay, I forgive you!");
+        if (ttsEnabled || forceVoice) speakSpeech("It's okay, I forgive you!");
         return true;
       }
 
@@ -3341,12 +3359,13 @@
 
       if (isTimerActive() && /\b(cancel|stop|clear|end|close)\b.*\btimer\b|\btimer\b.*\b(cancel|stop|off)\b/i.test(lower)) {
         stopTimer();
+        if (forceVoice) speakSpeech("Timer stopped.");
         return true;
       }
 
       if (/\b(start talking|talk to me|talk in words|speak to me|speak in words|use (?:your )?words|use (?:your )?voice|voice on|speak now|you can talk|talk now|speak mode|say words|turn voice on|^talk$)\b/i.test(lower)) {
         setVoiceReplyMode(true, true);
-        statusEl.textContent = "Mode: Talking in Words ON";
+        statusEl.textContent = "Mode: Talking in Words (en-IN)";
         return true;
       }
       if (/\b(be a? ?robot|robot mode|go back to normal|be normal|normal mode|stop talking|be quiet|be silent|silent mode|silence|stay silent|no words|sound only|sfx only|mute voice|shut up|zip it)\b/i.test(lower)) {
@@ -3357,10 +3376,12 @@
 
       if (/\b(turn on|start|open|enable)\s+(?:the\s+)?camera\b/i.test(lower)) {
         startCamera(false);
+        if (forceVoice) speakSpeech("Camera started.");
         return true;
       }
       if (/\b(turn off|stop|close|disable)\s+(?:the\s+)?camera\b/i.test(lower)) {
         stopCamera();
+        if (forceVoice) speakSpeech("Camera stopped.");
         return true;
       }
       if (/\b(?:play|start|let'?s\s+play)?\s*rock\s*paper\s*scissors?\b|\bplay\s+rps\b/i.test(lower)) {
@@ -3374,12 +3395,12 @@
 
       if (/^(?:boo!?|scare me)$/i.test(lower)) {
         setEmotion("scared", 2400);
-        if (ttsEnabled) speakReply("Whoa! You scared me!");
+        if (ttsEnabled || forceVoice) speakSpeech("Whoa! You scared me!");
         return true;
       }
       if (/\b(you are dizzy|get dizzy|spin around|dizzy)\b/i.test(lower)) {
         setEmotion("dizzy", 2600);
-        if (ttsEnabled) speakReply("Whoa, the room is spinning!");
+        if (ttsEnabled || forceVoice) speakSpeech("Whoa, the room is spinning!");
         return true;
       }
 
@@ -3392,6 +3413,7 @@
         showVoiceBar(2500);
         playRobotChirp("happy");
         startTimer(secs);
+        if (forceVoice) speakSpeech(`Timer set for ${val} ${unit}.`);
         return true;
       }
       return false;
@@ -3451,11 +3473,21 @@
       return json;
     }
 
-    async function askRobotAI(rawInput) {
+    async function askRobotAI(rawInput, fromText = false) {
+      lastUserInteractionAt = performance.now();
+      const hasNoriWake = NORI_WAKE_RE.test(rawInput);
       const userText = stripNoriPrefix(rawInput);
-      if (!userText) return;
 
-      if (tryLocalCommand(userText)) return;
+      // If user typed or said just "Nori", enter listening mode!
+      if (!userText) {
+        if (hasNoriWake) {
+          wakeAssistant("Nori listening...", 8000);
+          if (fromText) speakSpeech("Yes? I am listening.");
+        }
+        return;
+      }
+
+      if (tryLocalCommand(userText, fromText)) return;
 
       const apiKey = getSavedApiKey();
       if (!apiKey) {
@@ -3472,7 +3504,7 @@
       if (!apiKey) {
         isThinking = false;
         statusEl.textContent = "No API key — web/offline mode";
-        fallbackBrain(userText, live);
+        fallbackBrain(userText, live, fromText);
         return;
       }
 
@@ -3486,7 +3518,9 @@
         nowLocal = new Date().toLocaleString();
       }
 
-      const sys = `You are Nori, a cute smart desk robot.
+      const shouldSpeak = ttsEnabled || fromText;
+
+      const sys = `You are Nori, a cute smart desk robot with a warm Indian English personality.
 Current local date/time: ${nowLocal}.
 
 STRICT ACCURACY & VERIFICATION RULES:
@@ -3496,7 +3530,7 @@ STRICT ACCURACY & VERIFICATION RULES:
 
 Start your reply with EXACTLY one plain tag on the first line (NO asterisks, NO bold, NO backticks around the tag):
 [CARD:mood] answer   -> for questions, facts, news, weather, info, jokes, or explanations (concise <= 70 words, clean bullet points or 1-2 short paragraphs).
-[CHAT:mood] reply    -> for greetings, emotional banter, insults, or casual chat (${ttsEnabled ? "natural spoken reply <= 14 words" : "leave reply empty"}).
+[CHAT:mood] reply    -> for greetings, emotional banter, insults, or casual chat (${shouldSpeak ? "natural spoken reply <= 16 words" : "leave reply empty"}).
 [TIMER:seconds]      -> ONLY if asked for a countdown timer.
 [ALARM:label]        -> ONLY if asked to set an alarm/reminder.
 
@@ -3546,7 +3580,8 @@ CRITICAL rules:
             googleChunks.length > 0
           );
           const isLiveWeb = hasSearchGrounding || Boolean(live.text);
-          const mergedSources = googleChunks.length ? googleChunks : live.sources;
+          const combinedSources = [...googleChunks, ...(live.sources || [])];
+          const mergedSources = dedupeSources(combinedSources, 3); // Strictly max 2-3 sources!
           const queryBadge = grounding?.webSearchQueries?.[0] || userText;
 
           const parsed = parseTaggedAI(rawReply);
@@ -3568,17 +3603,17 @@ CRITICAL rules:
             playRobotChirp(parsed.mood);
             const badgeText = hasSearchGrounding ? "Google Search · Verified" : isLiveWeb ? "Live Web · Verified" : "No Live Search (Unverified)";
             showAnswerCard(parsed.text, isLiveWeb, queryBadge, mergedSources, badgeText);
-            if (ttsEnabled) speakSpeech(parsed.text);
+            if (shouldSpeak) speakSpeech(parsed.text);
             setEmotion(parsed.mood, getRandomIdleDelay());
             return;
           }
 
           if (isAnswerOpen()) closeAnswerCard();
 
-          if (ttsEnabled && parsed.text) {
+          if (shouldSpeak && parsed.text) {
             heardText.textContent = cleanTextForSpeech(parsed.text) || parsed.text;
-            showVoiceBar(2800);
-            speakReply(parsed.text);
+            showVoiceBar(3000);
+            speakSpeech(parsed.text);
           } else {
             heardText.textContent = `🤖 *${parsed.mood}*`;
             showVoiceBar(2200);
@@ -3595,13 +3630,14 @@ CRITICAL rules:
       isThinking = false;
       chatHistory.pop();
       statusEl.textContent = "Gemini Error: " + (lastErr?.message || "Unknown error");
-      fallbackBrain(userText, live);
+      fallbackBrain(userText, live, fromText);
     }
 
-    function fallbackBrain(text, live = { text: "", sources: [] }) {
+    function fallbackBrain(text, live = { text: "", sources: [] }, forceVoice = false) {
       const cmd = text.toLowerCase();
       if (cmd.includes("alarm")) { triggerAlarmSet("Alarm Set!"); return; }
 
+      const shouldSpeak = ttsEnabled || forceVoice;
       const looksLikeQuestion = /\?$|\b(what|who|where|when|why|how|explain|tell me|define|weather|time|date|news|google|search)\b/i.test(text);
       if (looksLikeQuestion) {
         const msg = live.text
@@ -3609,16 +3645,16 @@ CRITICAL rules:
           : "Paste your Gemini API key so I can Google and verify any question!";
         playRobotChirp(live.text ? "happy" : "confused");
         showAnswerCard(msg, Boolean(live.text), text, live.sources || [], live.text ? "Scraped Web · Verified" : "Unverified");
-        if (ttsEnabled) speakSpeech(msg);
+        if (shouldSpeak) speakSpeech(msg);
         setEmotion(live.text ? "happy" : "confused", getRandomIdleDelay());
         return;
       }
 
-      let mood = "happy", reply = "Yay! Hello friend!";
+      let mood = "happy", reply = "Hello! How can I help you?";
       if (/\b(stupid|idiot|dumb|hate|bad|shut up|useless|trash|ugly|annoying|loser|suck|terrible|worst|horrible|moron|crap|stink|nonsense|rubbish)\b/i.test(cmd)) {
         mood = "angry"; reply = "Hey! That is really rude!";
       } else if (/\b(love|cute|best|awesome|sweet|amazing|good girl|good robot)\b/i.test(cmd)) {
-        mood = "love"; reply = "Aww, I love you too!";
+        mood = "love"; reply = "Aww, thank you so much!";
       } else if (/\b(boo|scare|ghost|monster)\b/i.test(cmd)) {
         mood = "scared"; reply = "Whoa! You scared me!";
       } else if (/\b(dizzy|spin|woozy)\b/i.test(cmd)) {
@@ -3631,10 +3667,10 @@ CRITICAL rules:
         mood = "sleepy"; reply = "So sleepy, goodnight.";
       }
 
-      if (ttsEnabled) {
+      if (shouldSpeak) {
         heardText.textContent = reply;
         showVoiceBar(2800);
-        speakReply(reply);
+        speakSpeech(reply);
       } else {
         heardText.textContent = `🤖 *${mood}*`;
         showVoiceBar(2200);
@@ -3648,38 +3684,41 @@ CRITICAL rules:
       if (!msg) return;
       textChatInput.value = "";
       getAudioCtx();
-      askRobotAI(msg);
+      // Typing ALWAYS speaks reply in voice mode too!
+      askRobotAI(msg, true);
     }
     document.getElementById("sendChatBtn").onclick = submitTextChat;
     textChatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitTextChat(); });
 
-    // --- Alexa-Style Wake-Word ("Nori") Speech Recognition ---
-    let wakeTimer = null, micActive = false, rec = null, fatalMicError = false, quickRestartCount = 0, lastEndTime = 0;
-    let armedUntil = 0;
+    // --- Fixed Alexa-Style Wake-Word ("Nori") Speech Recognition ---
+    let wakeTimer = null, micActive = false, rec = null, fatalMicError = false;
+    let restartDelay = 300, armedUntil = 0;
 
-    // Matches "Nori" & common speech-to-text phonetic variants ("hey nori", "nora", "nory", "lori", "nuri", "noor", etc.)
-    const NORI_HEAD_RE = /^\s*(?:(?:hey|ok|okay|hi)\s+)?(?:nori's|noris|nori|nory|nora|norah|noorie|noor|nuri|norry|norie|nauri|lori|laurie|maury|no\s+re|know\s+re)\b[\s,.:;!?-]*(.*)$/i;
+    const NORI_WAKE_RE = /(?:^|\b)(?:(?:hey|ok|okay|hi|hello)\s+)?(?:nori's|noris|nori|nory|nora|norah|noorie|noor|nuri|norry|norie|nauri|norrie|lori|laurie|maury|no\s+re|know\s+re)\b[\s,.:;!?-]*(.*)$/i;
 
     function stripNoriPrefix(txt) {
-      const m = txt.match(NORI_HEAD_RE);
+      const m = txt.match(NORI_WAKE_RE);
       return m ? m[1].trim() : txt.trim();
     }
 
     function extractNoriFromAlternatives(resultObj) {
       for (let k = 0; k < resultObj.length; k++) {
         const alt = (resultObj[k].transcript || "").trim();
-        const m = alt.match(NORI_HEAD_RE);
+        const m = alt.match(NORI_WAKE_RE);
         if (m) return { full: alt, cmd: m[1].trim() };
       }
       return null;
     }
 
-    function wakeAssistant(t = "Listening...", stayArmedMs = 8000) {
+    function wakeAssistant(t = "Nori listening...", stayArmedMs = 8000) {
       if (isRobotSpeaking || isThinking || isTimerActive()) return;
-      armedUntil = Math.max(armedUntil, performance.now() + stayArmedMs);
+      lastUserInteractionAt = performance.now();
+      armedUntil = performance.now() + stayArmedMs;
       heardText.textContent = t;
       showVoiceBar(stayArmedMs);
-      if (emotion !== "listening") setEmotion("listening", 0);
+      if (emotion !== "listening") {
+        setEmotion("listening", 0);
+      }
       clearTimeout(wakeTimer);
       wakeTimer = setTimeout(() => {
         if (emotion === "listening" && !isThinking && !isBlackjackOpen() && performance.now() >= armedUntil) {
@@ -3706,29 +3745,27 @@ CRITICAL rules:
       if (micActive) return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        statusEl.textContent = "Speech recognition unsupported — use text box above!";
+        statusEl.textContent = "Speech recognition unsupported — use text box!";
         return;
-      }
-      if (!window.isSecureContext) {
-        statusEl.textContent = "Warning: Use HTTPS so browser remembers mic permission.";
       }
 
       fatalMicError = false;
-      quickRestartCount = 0;
+      restartDelay = 300;
       micActive = true;
       document.getElementById("micBtn").textContent = "🛑 Stop Mic";
-      statusEl.textContent = 'Listening • Say "Nori ..."';
+      statusEl.textContent = 'Listening (en-IN) • Say "Nori ..."';
 
       rec = new SR();
       rec.continuous = true;
       rec.interimResults = true;
       rec.maxAlternatives = 5;
-      rec.lang = navigator.language || "en-US";
+      rec.lang = "en-IN";
 
       rec.onspeechstart = () => { micLevel = 0.7; };
       rec.onspeechend = () => { micLevel = 0.15; };
 
       rec.onresult = (ev) => {
+        restartDelay = 300;
         if (isRobotSpeaking || isThinking || performance.now() < ignoreMicUntil) return;
 
         for (let i = ev.resultIndex; i < ev.results.length; i++) {
@@ -3736,11 +3773,10 @@ CRITICAL rules:
           const primaryTxt = (res[0].transcript || "").trim();
           if (!primaryTxt) continue;
 
-          // Blackjack stays in continuous listening mode — accept voice moves directly!
           if (isBlackjackOpen() && res.isFinal) {
             const bjCmd = stripNoriPrefix(primaryTxt);
             if (/^(?:hit|card|hit me|stand|stay|hold|double\s*down|double|split|deal|new\s*hand|play\s*again|again|next\s*hand|exit|close|quit|stop)$/i.test(bjCmd)) {
-              tryLocalCommand(bjCmd);
+              tryLocalCommand(bjCmd, false);
               continue;
             }
           }
@@ -3754,17 +3790,18 @@ CRITICAL rules:
           }
 
           if (isAnswerOpen() && res.isFinal) {
-            if (/^(?:close|close it|close answer|go back|back to face|dismiss)$/i.test(primaryTxt)) {
+            const ansCmd = stripNoriPrefix(primaryTxt);
+            if (/^(?:close|close it|close answer|go back|back to face|dismiss)$/i.test(ansCmd)) {
               closeAnswerCard();
               continue;
             }
-            if (/^(?:read|read it|read out|read it out|read this|read aloud|read it aloud)$/i.test(primaryTxt) && lastAnswerText) {
+            if (/^(?:read|read it|read out|read it out|read this|read aloud|read it aloud)$/i.test(ansCmd) && lastAnswerText) {
               speakSpeech(lastAnswerText);
               continue;
             }
           }
 
-          if (isTimerActive() && res.isFinal && /^(?:cancel timer|stop timer|stop|cancel)$/i.test(primaryTxt)) {
+          if (isTimerActive() && res.isFinal && /^(?:cancel timer|stop timer|stop|cancel)$/i.test(stripNoriPrefix(primaryTxt))) {
             stopTimer();
             continue;
           }
@@ -3774,7 +3811,7 @@ CRITICAL rules:
 
           if (!matched && !isArmed) {
             if (res.isFinal) {
-              statusEl.textContent = `Heard "${primaryTxt.slice(0, 32)}" (say "Nori")`;
+              statusEl.textContent = `Heard "${primaryTxt.slice(0, 30)}" (say "Nori")`;
             }
             continue;
           }
@@ -3790,49 +3827,47 @@ CRITICAL rules:
               statusEl.textContent = "Nori listening! Speak your command...";
             } else {
               armedUntil = 0;
+              clearTimeout(wakeTimer);
               heardText.textContent = matched ? matched.full : cmdText;
-              showVoiceBar(2800);
-              askRobotAI(cmdText);
+              showVoiceBar(2600);
+              askRobotAI(cmdText, false);
             }
           }
+        }
+
+        if (ev.results.length > 35 && performance.now() >= armedUntil && !isBlackjackOpen()) {
+          try { rec.stop(); } catch (_) {}
         }
       };
 
       rec.onerror = (ev) => {
         if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
           fatalMicError = true;
-          stopMic("Mic permission blocked. Allow mic in browser settings.");
+          stopMic("Mic permission blocked. Allow mic in app/browser settings.");
         } else if (ev.error === "audio-capture") {
           fatalMicError = true;
           stopMic("No microphone found or mic is in use.");
         } else if (ev.error !== "no-speech" && ev.error !== "aborted") {
-          statusEl.textContent = "Speech err: " + ev.error;
+          restartDelay = Math.min(2000, restartDelay + 350);
         }
       };
 
       rec.onend = () => {
         if (!micActive || fatalMicError) return;
-        const now = performance.now();
-        if (now - lastEndTime < 1000) quickRestartCount++;
-        else quickRestartCount = 0;
-        lastEndTime = now;
-
-        if (quickRestartCount >= 5) {
-          stopMic("Mic paused. Tap Start Mic again.");
-          return;
-        }
         setTimeout(() => {
           if (micActive && !fatalMicError && rec) {
             try { rec.start(); } catch (_) {}
           }
-        }, 450);
+        }, restartDelay);
+        restartDelay = Math.min(1400, restartDelay + 120);
       };
 
       try {
         rec.start();
         if (!silent) playEmotionSound("listening");
       } catch (err) {
-        stopMic("Mic error: " + err.message);
+        micActive = false;
+        statusEl.textContent = "Tap screen once to start mic.";
       }
     }
 
@@ -3845,19 +3880,12 @@ CRITICAL rules:
 
     window.addEventListener("load", () => {
       requestScreenWakeLock();
-      // Open small API key paste window if no key is saved yet
-      if (!getSavedApiKey()) {
-        openApiKeyModal();
-      }
-      if (navigator.permissions && navigator.permissions.query) {
-        navigator.permissions.query({ name: "microphone" }).then((perm) => {
-          if (perm.state === "granted") startMic(true);
-        }).catch(() => {});
-      }
+      if (!getSavedApiKey()) openApiKeyModal();
+      startMic(true);
+      startCamera(true);
     });
 
     // --- MIT App Inventor & Android Classic Bluetooth Bridge (Arduino Uno Protocol) ---
-    // Sends: M,<left>,<right> (-100..100), S (stop), H,<angle> (10..170 fixed per emotion)
     let lastServoSent = -1;
     let wasMoving = false;
     let toggleTick = false;
@@ -3868,7 +3896,6 @@ CRITICAL rules:
       cmdQueue.push(cmd);
     }
 
-    // 1) Sample chassis state every 100ms
     setInterval(() => {
       const leftSpeed = Math.round(Math.max(-1, Math.min(1, chassis.wheelL)) * 100);
       const rightSpeed = Math.round(Math.max(-1, Math.min(1, chassis.wheelR)) * 100);
@@ -3881,14 +3908,12 @@ CRITICAL rules:
         wasMoving = false;
       }
 
-      // Servo ONLY moves when emotion changes to its new fixed degree!
       if (chassis.servoDeg !== lastServoSent) {
         lastServoSent = chassis.servoDeg;
         queueRobotCmd("H," + chassis.servoDeg);
       }
     }, 100);
 
-    // 2) Send 1 command every 50ms so M and H never overwrite each other in App Inventor
     setInterval(() => {
       if (!cmdQueue.length) return;
       const cmd = cmdQueue.shift();
