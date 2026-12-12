@@ -3,327 +3,270 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Tarsier - AI Desk Robot</title>
+  <title>Nori - AI Desk Robot</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
       background: #000; overflow: hidden; width: 100%; height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
-      color: #fff;
+      color: #fff; touch-action: none;
     }
-    body.punch-shake {
-      animation: punchShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+
+    /* Adjustable Robot Stage (Fits inside 3D-print cutout & keeps glow inside bounds) */
+    #robotStage {
+      position: fixed;
+      left: 0%; top: 0%; width: 100%; height: 100%;
+      background: #000; overflow: hidden;
+    }
+    #robotStage.punch-shake {
+      animation: punchShake 0.46s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
     @keyframes punchShake {
       0%, 100% { transform: translate(0, 0) rotate(0deg); }
-      15% { transform: translate(-12px, 9px) rotate(-1.5deg); }
-      30% { transform: translate(11px, -8px) rotate(1.3deg); }
-      45% { transform: translate(-9px, -6px) rotate(-1deg); }
-      60% { transform: translate(7px, 6px) rotate(0.8deg); }
-      75% { transform: translate(-4px, 3px) rotate(-0.4deg); }
+      15% { transform: translate(-10px, 8px) rotate(-1.4deg); }
+      30% { transform: translate(9px, -7px) rotate(1.2deg); }
+      45% { transform: translate(-8px, -5px) rotate(-0.9deg); }
+      60% { transform: translate(6px, 5px) rotate(0.7deg); }
+      75% { transform: translate(-3px, 2px) rotate(-0.3deg); }
     }
 
     canvas#face {
-      display: block; width: 100vw; height: 100vh;
-      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+      display: block; width: 100%; height: 100%;
+      transition: opacity 0.28s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
     }
-    body.answer-open canvas#face,
-    body.bj-open canvas#face { transform: scale(0.92); filter: blur(16px) brightness(0.32); }
+    #robotStage.answer-open canvas#face { transform: scale(0.92); filter: blur(14px) brightness(0.32); }
+    #robotStage.bj-open canvas#face { opacity: 0; pointer-events: none; }
 
     canvas#crackOverlay {
-      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      position: absolute; inset: 0; width: 100%; height: 100%;
       pointer-events: none; z-index: 24;
     }
 
-    /* Flashing Boundary Glow */
+    /* Flashing Boundary Glow inside #robotStage */
     #edgeGlow {
-      position: fixed; inset: 0; pointer-events: none; z-index: 26;
+      position: absolute; inset: 0; pointer-events: none; z-index: 26;
       transition: box-shadow 0.25s ease;
     }
     #edgeGlow.listening { animation: edgeFlashListen 0.85s ease-in-out infinite alternate; }
     #edgeGlow.speak-mode { animation: edgeFlashSpeak 1.35s ease-in-out infinite alternate; }
     #edgeGlow.speaking { animation: edgeFlashSpeaking 0.45s ease-in-out infinite alternate; }
-    #edgeGlow.impact { box-shadow: inset 0 0 90px 26px rgba(255, 65, 65, 0.95); }
+    #edgeGlow.impact { box-shadow: inset 0 0 70px 20px rgba(255, 65, 65, 0.95); }
 
     @keyframes edgeFlashListen {
-      0%   { box-shadow: inset 0 0 24px 4px rgba(0, 240, 255, 0.32), inset 0 0 60px 8px rgba(0, 140, 255, 0.14); }
-      100% { box-shadow: inset 0 0 56px 14px rgba(0, 248, 255, 0.95), inset 0 0 115px 24px rgba(0, 150, 255, 0.5); }
+      0%   { box-shadow: inset 0 0 18px 3px rgba(0, 240, 255, 0.35), inset 0 0 46px 6px rgba(0, 140, 255, 0.16); }
+      100% { box-shadow: inset 0 0 42px 10px rgba(0, 248, 255, 0.96), inset 0 0 88px 18px rgba(0, 150, 255, 0.52); }
     }
     @keyframes edgeFlashSpeak {
-      0%   { box-shadow: inset 0 0 20px 4px rgba(0, 240, 255, 0.26), inset 0 0 55px 8px rgba(135, 90, 255, 0.18); }
-      100% { box-shadow: inset 0 0 46px 11px rgba(0, 240, 255, 0.72), inset 0 0 95px 18px rgba(160, 85, 255, 0.44); }
+      0%   { box-shadow: inset 0 0 16px 3px rgba(0, 240, 255, 0.26), inset 0 0 42px 6px rgba(135, 90, 255, 0.18); }
+      100% { box-shadow: inset 0 0 36px 9px rgba(0, 240, 255, 0.72), inset 0 0 75px 14px rgba(160, 85, 255, 0.44); }
     }
     @keyframes edgeFlashSpeaking {
-      0%   { box-shadow: inset 0 0 28px 6px rgba(0, 240, 255, 0.42), inset 0 0 68px 12px rgba(170, 80, 255, 0.25); }
-      100% { box-shadow: inset 0 0 60px 15px rgba(0, 255, 235, 0.95), inset 0 0 120px 26px rgba(190, 85, 255, 0.58); }
+      0%   { box-shadow: inset 0 0 22px 5px rgba(0, 240, 255, 0.42), inset 0 0 54px 10px rgba(170, 80, 255, 0.25); }
+      100% { box-shadow: inset 0 0 48px 12px rgba(0, 255, 235, 0.95), inset 0 0 96px 20px rgba(190, 85, 255, 0.58); }
+    }
+
+    /* Hidden background camera video */
+    #camVideo {
+      position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: -10px; top: -10px;
     }
 
     /* Top Voice Activity Indicator */
     #voiceBar {
-      position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-18px);
-      display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 7px 16px;
-      background: rgba(10, 22, 30, 0.88); border: 1px solid rgba(0, 240, 255, 0.32);
-      border-radius: 999px; opacity: 0; pointer-events: none; z-index: 16;
-      transition: all 0.25s ease; max-width: 68vw; backdrop-filter: blur(10px);
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%) translateY(-16px);
+      display: flex; align-items: center; gap: 5px; min-height: 34px; padding: 6px 14px;
+      background: rgba(10, 22, 30, 0.88); border: 1px solid rgba(0, 240, 255, 0.34);
+      border-radius: 999px; opacity: 0; pointer-events: none; z-index: 25;
+      transition: all 0.22s ease; max-width: 78%; backdrop-filter: blur(8px);
     }
     #voiceBar.active { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .vbar { width: 4px; height: 8px; border-radius: 4px; flex-shrink: 0; background: #00f0ff; box-shadow: 0 0 8px #00f0ff; transition: height 0.08s ease; }
-    #heardText { font-size: 13px; color: #ccf8ff; margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50vw; }
+    .vbar { width: 3.5px; height: 7px; border-radius: 4px; flex-shrink: 0; background: #00f0ff; box-shadow: 0 0 6px #00f0ff; transition: height 0.08s ease; }
+    #heardText { font-size: 12px; color: #ccf8ff; margin-left: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw; }
 
-    /* Compact RPS Status Pill at Top (Hand itself draws under face!) */
+    /* Compact RPS Status Pill */
     #rpsStatusPill {
-      position: fixed; top: 62px; left: 50%; transform: translateX(-50%) scale(0.94);
-      z-index: 19; padding: 8px 18px; border-radius: 999px;
-      background: rgba(10, 22, 32, 0.86); border: 1px solid rgba(0, 240, 255, 0.42);
-      backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
-      font-size: 14px; font-weight: 700; color: #e8fcff; text-align: center;
-      opacity: 0; pointer-events: none; transition: all 0.22s ease; white-space: nowrap;
+      position: absolute; top: 50px; left: 50%; transform: translateX(-50%) scale(0.94);
+      z-index: 19; padding: 6px 14px; border-radius: 999px;
+      background: rgba(10, 22, 32, 0.88); border: 1px solid rgba(0, 240, 255, 0.42);
+      backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      font-size: clamp(11px, 2.8vw, 13.5px); font-weight: 700; color: #e8fcff; text-align: center;
+      opacity: 0; pointer-events: none; transition: all 0.2s ease; white-space: nowrap; max-width: 90%;
+      overflow: hidden; text-overflow: ellipsis;
     }
     #rpsStatusPill.active { opacity: 1; transform: translateX(-50%) scale(1); }
 
-    /* Small Camera PiP Window */
-    #camPip {
-      position: fixed; top: 14px; left: 14px; width: 136px; height: 98px;
-      border-radius: 16px; overflow: hidden; display: none; z-index: 20;
-      border: 1px solid rgba(0, 240, 255, 0.38);
-      background: rgba(6, 14, 20, 0.85);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
-    }
-    #camPip.active { display: block; }
-    #camVideo {
-      width: 100%; height: 100%; object-fit: cover;
-      transform: scaleX(-1); opacity: 0.88;
-    }
-    #camOverlay {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      pointer-events: none;
-    }
-    #camBadge {
-      position: absolute; left: 6px; right: 6px; bottom: 5px;
-      padding: 2px 7px; border-radius: 999px;
-      background: rgba(0, 12, 18, 0.82); border: 1px solid rgba(0, 240, 255, 0.28);
-      font-size: 10px; font-weight: 600; color: #bff8ff; text-align: center;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      backdrop-filter: blur(6px);
-    }
-
-    /* Bottom Small Window: Tire Movement + Single Cozmo Hand + Servo Degrees */
+    /* Bottom Small Window: Tire Movement + Single Cozmo Hand + Fixed Servo Degrees */
     #chassisWindow {
-      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-      width: min(326px, 92vw); height: 96px;
-      border-radius: 20px;
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      width: min(296px, 90%); height: clamp(72px, 19%, 92px);
+      border-radius: 18px;
       background: linear-gradient(160deg, rgba(12, 24, 34, 0.84), rgba(5, 10, 15, 0.92));
       border: 1px solid rgba(0, 240, 255, 0.28);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       z-index: 15; pointer-events: none; overflow: hidden;
-      transition: opacity 0.3s ease, transform 0.3s ease;
+      transition: opacity 0.28s ease, transform 0.28s ease;
     }
-    body.answer-open #chassisWindow { opacity: 0.22; transform: translateX(-50%) translateY(8px); }
+    #robotStage.answer-open #chassisWindow,
+    #robotStage.bj-open #chassisWindow { opacity: 0; pointer-events: none; }
     canvas#chassisCanvas { width: 100%; height: 100%; display: block; }
 
-    /* Blackjack Mini-Game UI */
+    /* Fullscreen Voice-Only Blackjack Screen (Hides Robot Face Completely!) */
     #bjScreen {
-      position: fixed; inset: 0; z-index: 23;
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px;
-      opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
-      background: rgba(4, 10, 14, 0.56);
+      position: absolute; inset: 0; z-index: 22;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: clamp(10px, 3vw, 18px);
+      background: radial-gradient(circle at center, #082321 0%, #02080a 85%);
+      opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
     }
-    #bjScreen.active { opacity: 1; pointer-events: auto; }
-    .bj-table {
-      width: min(500px, 95vw);
-      padding: 18px 20px; border-radius: 28px;
-      background: linear-gradient(165deg, rgba(12, 36, 34, 0.92), rgba(7, 16, 20, 0.96));
-      border: 1px solid rgba(0, 240, 255, 0.32);
-      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(26px);
-      display: flex; flex-direction: column; gap: 14px;
-    }
+    #bjScreen.active { opacity: 1; }
     .bj-header {
       display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.16); padding-bottom: 6px;
     }
-    .bj-title { font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #6eeeff; }
-    .bj-score { font-size: 12px; color: rgba(255, 255, 255, 0.78); font-weight: 600; }
-    .bj-zone { display: flex; flex-direction: column; gap: 6px; }
+    .bj-title { font-size: clamp(13px, 3.3vw, 16px); font-weight: 800; letter-spacing: 0.8px; color: #6eeeff; }
+    .bj-score { font-size: clamp(11px, 2.7vw, 13px); color: rgba(255, 255, 255, 0.8); font-weight: 600; }
+
+    .bj-board {
+      flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; padding: 4px 0;
+    }
+    .bj-zone { display: flex; flex-direction: column; gap: 5px; }
     .bj-zone-label {
       display: flex; justify-content: space-between;
-      font-size: 12px; font-weight: 700; color: rgba(210, 245, 255, 0.82); text-transform: uppercase;
+      font-size: clamp(10px, 2.5vw, 12px); font-weight: 700; color: rgba(210, 245, 255, 0.82); text-transform: uppercase;
     }
     .bj-cards {
-      display: flex; flex-wrap: wrap; gap: 8px; min-height: 76px; align-items: center;
+      display: flex; flex-wrap: wrap; gap: 6px; min-height: clamp(54px, 14vh, 72px); align-items: center;
+    }
+    .bj-split-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .bj-hand-box {
+      padding: 6px 8px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .bj-hand-box.active-hand {
+      border-color: #00f0ff; background: rgba(0, 240, 255, 0.1);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
     }
     .playing-card {
-      width: 54px; height: 76px; border-radius: 9px;
+      width: clamp(38px, 10vw, 50px); height: clamp(54px, 14vh, 70px); border-radius: 7px;
       background: #f8fafc; color: #111827;
-      border: 1px solid rgba(255, 255, 255, 0.8);
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 5px 6px; font-weight: 800; font-size: 15px;
-      animation: dealCard 0.22s ease-out;
+      padding: 3px 4px; font-weight: 800; font-size: clamp(11px, 2.8vw, 14px);
     }
     .playing-card.red { color: #dc2626; }
     .playing-card.hidden {
       background: linear-gradient(135deg, #0d3b52, #071f2e);
       border-color: rgba(0, 240, 255, 0.5); color: #00f0ff;
-      align-items: center; justify-content: center; font-size: 22px;
+      align-items: center; justify-content: center; font-size: 18px;
     }
-    .playing-card .suit-big { align-self: center; font-size: 20px; line-height: 1; }
-    @keyframes dealCard {
-      from { transform: translateY(-12px) scale(0.9); opacity: 0; }
-      to { transform: translateY(0) scale(1); opacity: 1; }
-    }
+    .playing-card .suit-big { align-self: center; font-size: clamp(13px, 3.4vw, 18px); line-height: 1; }
+
     #bjStatus {
-      text-align: center; font-size: 16px; font-weight: 800;
-      padding: 8px 12px; border-radius: 12px;
+      text-align: center; font-size: clamp(12px, 3vw, 15px); font-weight: 800;
+      padding: 6px 10px; border-radius: 10px;
       background: rgba(255, 255, 255, 0.08); color: #fff;
     }
-    .bj-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .bj-btn {
-      padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(0, 240, 255, 0.36);
-      background: rgba(14, 34, 46, 0.9); color: #bdf6ff;
-      font-size: 13px; font-weight: 700; cursor: pointer;
+    .bj-voice-hints {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding-top: 2px;
+      pointer-events: none;
     }
-    .bj-btn:hover:not(:disabled) { background: rgba(0, 240, 255, 0.22); }
-    .bj-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .bj-btn.primary { background: rgba(0, 210, 255, 0.24); color: #fff; }
-    .bj-btn.danger { border-color: rgba(255, 110, 110, 0.4); color: #ffb4b4; }
+    .bj-opt-pill {
+      padding: 5px 10px; border-radius: 999px; font-size: clamp(10.5px, 2.6vw, 12px); font-weight: 700;
+      background: rgba(0, 240, 255, 0.14); border: 1px solid rgba(0, 240, 255, 0.36); color: #bdf6ff;
+      pointer-events: none;
+    }
+    .bj-opt-pill.exit {
+      background: rgba(255, 90, 90, 0.14); border-color: rgba(255, 110, 110, 0.38); color: #ffb8b8;
+    }
 
     /* Gemini-Style Google Search & Answer UI */
     #aiAnswerScreen {
-      position: fixed; inset: 0; z-index: 22;
+      position: absolute; inset: 0; z-index: 22;
       display: flex; align-items: center; justify-content: center;
-      padding: clamp(14px, 4vw, 32px);
+      padding: clamp(8px, 3vw, 20px);
       pointer-events: none; opacity: 0;
-      transition: opacity 0.36s ease;
-      background: rgba(6, 8, 12, 0.48);
+      transition: opacity 0.3s ease;
+      background: rgba(6, 8, 12, 0.52);
     }
     #aiAnswerScreen.active { opacity: 1; pointer-events: auto; }
 
     .watch-glass {
-      position: relative;
-      width: min(560px, 95vw);
-      max-height: min(88vh, 660px);
-      min-height: min(52vh, 320px);
+      position: relative; width: 100%; max-width: 540px; max-height: 94%;
       display: flex; flex-direction: column;
-      padding: clamp(20px, 4.5vw, 30px);
-      border-radius: clamp(26px, 5vw, 36px);
-      background: linear-gradient(160deg, rgba(22, 28, 38, 0.88), rgba(13, 16, 22, 0.94));
-      backdrop-filter: blur(40px) saturate(165%);
-      -webkit-backdrop-filter: blur(40px) saturate(165%);
+      padding: clamp(14px, 3.6vw, 24px);
+      border-radius: clamp(18px, 4vw, 28px);
+      background: linear-gradient(160deg, rgba(22, 28, 38, 0.9), rgba(13, 16, 22, 0.96));
+      backdrop-filter: blur(28px);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow:
-        0 30px 80px rgba(0, 0, 0, 0.82),
-        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
       overflow: hidden;
-      transform: translateY(20px) scale(0.95);
-      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    #aiAnswerScreen.active .watch-glass { transform: translateY(0) scale(1); }
-
-    .watch-orb-cool, .watch-orb-warm {
-      position: absolute; border-radius: 50%; pointer-events: none; filter: blur(60px); z-index: 0;
-    }
-    .watch-orb-cool {
-      width: 240px; height: 240px; top: -80px; left: -50px;
-      background: radial-gradient(circle, rgba(66, 133, 244, 0.32), transparent 70%);
-    }
-    .watch-orb-warm {
-      width: 260px; height: 260px; bottom: -90px; right: -60px;
-      background: radial-gradient(circle, rgba(0, 220, 255, 0.22), transparent 70%);
-    }
-
     .watch-top {
-      position: relative; z-index: 1;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      margin-bottom: 14px; padding-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 10px; padding-bottom: 8px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     .gemini-search-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 12.5px; font-weight: 600; color: rgba(235, 246, 255, 0.94);
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 600; color: rgba(235, 246, 255, 0.94);
       background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.13);
-      border-radius: 999px; padding: 6px 12px; max-width: 66%;
+      border-radius: 999px; padding: 4px 10px; max-width: 64%;
     }
     .g-dot {
-      width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+      width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
       background: conic-gradient(#4285F4 0 90deg, #34A853 90deg 180deg, #FBBC05 180deg 270deg, #EA4335 270deg 360deg);
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 10px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+      font-size: 9px; font-weight: 800; color: #fff;
     }
     #aiQueryPill { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .watch-status {
-      display: flex; flex-direction: column; align-items: flex-end; text-align: right; margin-left: auto;
-    }
-    .watch-time-row {
-      display: flex; align-items: center; gap: 6px;
-      font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, 0.92);
-      font-variant-numeric: tabular-nums;
-    }
-    #aiSubLabel {
-      margin-top: 2px; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.72);
-    }
+    .watch-status { display: flex; flex-direction: column; align-items: flex-end; text-align: right; margin-left: auto; }
+    .watch-time-row { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.92); font-variant-numeric: tabular-nums; }
+    #aiSubLabel { margin-top: 1px; font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.72); }
     #aiSubLabel.live { color: #7aefff; }
     #aiSubLabel.warn { color: #ffbe76; }
 
     #aiAnswerBody {
-      position: relative; z-index: 1;
       flex: 1; overflow-y: auto;
-      font-size: clamp(17px, 3vw, 22px);
-      font-weight: 400; line-height: 1.48; letter-spacing: -0.01em;
-      color: rgba(255, 255, 255, 0.96); padding-right: 4px;
+      font-size: clamp(14px, 3vw, 19px); font-weight: 400; line-height: 1.44;
+      color: rgba(255, 255, 255, 0.96); padding-right: 4px; touch-action: pan-y;
     }
-    #aiAnswerBody.compact { font-size: clamp(15px, 2.3vw, 17.5px); line-height: 1.52; }
-    #aiAnswerBody p + p, #aiAnswerBody p + ul, #aiAnswerBody ul + p { margin-top: 10px; }
-    #aiAnswerBody ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+    #aiAnswerBody.compact { font-size: clamp(13px, 2.5vw, 16px); }
+    #aiAnswerBody p + p, #aiAnswerBody p + ul, #aiAnswerBody ul + p { margin-top: 8px; }
+    #aiAnswerBody ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
     #aiAnswerBody li::marker { color: #6eeeff; }
     #aiAnswerBody strong { color: #ffffff; font-weight: 700; }
-    #aiAnswerBody code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.88em; padding: 1px 6px; border-radius: 6px;
-      background: rgba(255, 255, 255, 0.12); color: #bdf6ff;
-    }
 
     #aiSources {
-      position: relative; z-index: 1;
-      display: none; gap: 8px; overflow-x: auto;
-      margin-top: 14px; padding-top: 12px; padding-bottom: 2px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      scrollbar-width: thin;
+      display: none; gap: 7px; overflow-x: auto; touch-action: pan-x;
+      margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
     #aiSources.has-sources { display: flex; }
     .src-card {
-      flex: 0 0 auto; width: 175px;
-      display: flex; flex-direction: column; gap: 4px;
-      padding: 9px 11px; border-radius: 14px; text-decoration: none;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      transition: background 0.2s ease, border-color 0.2s ease;
+      flex: 0 0 auto; width: 155px; display: flex; flex-direction: column; gap: 3px;
+      padding: 7px 9px; border-radius: 12px; text-decoration: none;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .src-card:hover { background: rgba(66, 133, 244, 0.18); border-color: rgba(110, 238, 255, 0.4); }
-    .src-head { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #9ecbff; font-weight: 600; }
-    .src-head img { width: 14px; height: 14px; border-radius: 3px; background: rgba(255,255,255,0.12); }
+    .src-head { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #9ecbff; font-weight: 600; }
+    .src-head img { width: 12px; height: 12px; border-radius: 2px; }
     .src-domain { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .src-title {
-      font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.9);
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3;
-    }
+    .src-title { font-size: 11px; color: rgba(255, 255, 255, 0.9); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-    .watch-footer { position: relative; z-index: 1; margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-    #aiHintText { font-size: 11px; color: rgba(255, 255, 255, 0.56); display: flex; justify-content: space-between; }
+    .watch-footer { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+    #aiHintText { font-size: 10.5px; color: rgba(255, 255, 255, 0.56); display: flex; justify-content: space-between; }
     .ai-progress-track { width: 100%; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
     #aiTimerBar { width: 100%; height: 100%; background: linear-gradient(90deg, #4285F4, #00f0ff, #34A853); transform-origin: left center; }
 
     /* Circular Stopwatch Timer UI */
     #timerScreen {
-      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: radial-gradient(circle at center, #051822 0%, #000 72%);
       z-index: 18; opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
     }
     #timerScreen.active { opacity: 1; }
     .timer-ring-wrap {
-      position: relative; width: min(82vw, 82vh, 410px); height: min(82vw, 82vh, 410px);
+      position: relative; width: min(78%, 78vh, 360px); aspect-ratio: 1;
       display: flex; align-items: center; justify-content: center;
     }
     .timer-svg { width: 100%; height: 100%; overflow: visible; }
@@ -334,38 +277,95 @@
       transform: rotate(-90deg); transform-origin: 150px 150px;
       filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.85)); transition: stroke 0.3s ease;
     }
-    #timerProgress.urgent { stroke: #ff5252; filter: drop-shadow(0 0 12px rgba(255, 82, 82, 0.9)); }
-    #timerKnob { fill: #fff; filter: drop-shadow(0 0 8px #00f0ff); transition: fill 0.3s ease; }
-    #timerKnob.urgent { filter: drop-shadow(0 0 10px #ff5252); }
+    #timerProgress.urgent { stroke: #ff5252; }
+    #timerKnob { fill: #fff; }
     .timer-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
-    #timerLabel { font-size: clamp(11px, 2.6vw, 14px); letter-spacing: 4px; color: #00f0ff; opacity: 0.78; margin-bottom: 4px; text-transform: uppercase; }
-    #timerDisplay { font-size: clamp(46px, 14vw, 90px); font-weight: 700; font-variant-numeric: tabular-nums; color: #e6fcff; text-shadow: 0 0 26px rgba(0, 240, 255, 0.7); line-height: 1.05; }
-    #timerSub { font-size: clamp(11px, 2.5vw, 13px); color: rgba(204, 248, 255, 0.6); margin-top: 6px; letter-spacing: 1px; }
+    #timerLabel { font-size: clamp(10px, 2.5vw, 13px); letter-spacing: 3px; color: #00f0ff; opacity: 0.78; margin-bottom: 4px; }
+    #timerDisplay { font-size: clamp(32px, 11vw, 72px); font-weight: 700; font-variant-numeric: tabular-nums; color: #e6fcff; line-height: 1.05; }
+    #timerSub { font-size: clamp(10px, 2.3vw, 12px); color: rgba(204, 248, 255, 0.6); margin-top: 5px; }
 
     /* Alarm Screen */
     #alarmScreen {
-      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: #00c853; z-index: 25; opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
     }
     #alarmScreen.active { opacity: 1; }
-    .check-svg { width: 130px; height: 130px; }
+    .check-svg { width: 100px; height: 100px; }
     .check-circle { stroke: #fff; stroke-width: 5; fill: none; stroke-dasharray: 283; stroke-dashoffset: 283; }
     .check-mark { stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 80; stroke-dashoffset: 80; }
     #alarmScreen.active .check-circle { animation: drawStroke 0.45s ease forwards; }
     #alarmScreen.active .check-mark { animation: drawStroke 0.35s 0.3s ease forwards; }
-    #alarmText { margin-top: 18px; font-size: 24px; font-weight: 700; color: #fff; }
+    #alarmText { margin-top: 14px; font-size: 20px; font-weight: 700; color: #fff; }
     @keyframes drawStroke { to { stroke-dashoffset: 0; } }
 
-    /* Settings Button & Pane */
+    /* Small Startup API Key Paste Modal */
+    #apiKeyModal {
+      position: absolute; inset: 0; z-index: 35;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(0, 0, 0, 0.72); padding: 14px;
+    }
+    #apiKeyModal.active { display: flex; }
+    .key-box {
+      width: min(320px, 94%); padding: 16px; border-radius: 18px;
+      background: rgba(14, 24, 34, 0.96); border: 1px solid rgba(0, 240, 255, 0.45);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .key-box h3 { font-size: 15px; color: #7aefff; }
+    .key-box p { font-size: 11.5px; color: rgba(255, 255, 255, 0.72); line-height: 1.35; }
+    .key-box input {
+      background: #081218; color: #fff; border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 9px; padding: 9px 10px; font-size: 12.5px; user-select: text; width: 100%;
+    }
+    .key-actions { display: flex; gap: 8px; }
+    .key-actions button {
+      flex: 1; padding: 9px; border-radius: 9px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      border: 1px solid rgba(0, 240, 255, 0.4); background: #102a38; color: #00f0ff;
+    }
+    .key-actions button.primary { background: #00d8e6; color: #001318; border-color: #00f0ff; }
+
+    /* Screen Adjust Mode Overlay */
+    #adjustOverlay {
+      position: absolute; inset: 0; z-index: 40;
+      display: none; border: 2px dashed #00f0ff;
+      background: rgba(0, 240, 255, 0.06);
+      touch-action: none;
+    }
+    #adjustOverlay.active { display: block; }
+    .adj-handle {
+      position: absolute; width: 28px; height: 28px; border-radius: 50%;
+      background: #00f0ff; border: 3px solid #001820;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.9);
+      touch-action: none;
+    }
+    .adj-tl { top: -10px; left: -10px; cursor: nwse-resize; }
+    .adj-tr { top: -10px; right: -10px; cursor: nesw-resize; }
+    .adj-bl { bottom: -10px; left: -10px; cursor: nesw-resize; }
+    .adj-br { bottom: -10px; right: -10px; cursor: nwse-resize; }
+    .adj-hud {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(6, 16, 24, 0.92); border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 16px; padding: 10px 14px; text-align: center;
+      display: flex; flex-direction: column; gap: 8px; width: min(230px, 84%);
+    }
+    #adjReadout { font-size: 11px; color: #bdf6ff; font-weight: 600; }
+    .adj-btns { display: flex; gap: 6px; justify-content: center; }
+    .adj-btns button {
+      flex: 1; padding: 7px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      border: 1px solid rgba(0, 240, 255, 0.4); background: #102a38; color: #00f0ff;
+    }
+    .adj-btns button.done { background: #00e5ff; color: #001820; }
+
+    /* Settings Button & Pane (Inside #robotStage so always reachable inside cutout!) */
     #menuBtn {
-      position: fixed; top: 14px; right: 14px; background: rgba(255,255,255,0.08); color: #00f0ff;
-      border: 1px solid rgba(0,240,255,0.3); border-radius: 50%; width: 40px; height: 40px; font-size: 18px; cursor: pointer; z-index: 30;
+      position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.08); color: #00f0ff;
+      border: 1px solid rgba(0,240,255,0.3); border-radius: 50%; width: 36px; height: 36px; font-size: 16px; cursor: pointer; z-index: 30;
     }
     #panel {
-      position: fixed; top: 62px; right: 14px; background: rgba(15,20,25,0.95); color: #fff;
-      border: 1px solid rgba(0,240,255,0.3); border-radius: 12px; padding: 14px; display: none; flex-direction: column;
-      gap: 8px; width: 290px; max-height: 85vh; overflow-y: auto; z-index: 30;
-      backdrop-filter: blur(12px);
+      position: absolute; top: 52px; right: 10px; background: rgba(15,20,25,0.96); color: #fff;
+      border: 1px solid rgba(0,240,255,0.3); border-radius: 12px; padding: 12px; display: none; flex-direction: column;
+      gap: 7px; width: min(275px, 88%); max-height: 82%; overflow-y: auto; z-index: 30;
+      touch-action: pan-y;
     }
     #panel.open { display: flex; }
     input.ctrl, select.ctrl {
@@ -380,151 +380,170 @@
     .chatRow { display: flex; gap: 6px; }
     .chatRow button.ctrl { width: auto; text-align: center; flex-shrink: 0; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    #status { font-size: 11px; color: #8ec; margin-top: 4px; line-height: 1.35; word-break: break-word; }
+    #status { font-size: 11px; color: #8ec; margin-top: 3px; line-height: 1.35; word-break: break-word; }
   </style>
 </head>
 <body>
-  <canvas id="face"></canvas>
-  <canvas id="crackOverlay"></canvas>
-  <div id="edgeGlow"></div>
+  <video id="camVideo" autoplay playsinline muted></video>
 
-  <div id="camPip">
-    <video id="camVideo" autoplay playsinline muted></video>
-    <canvas id="camOverlay"></canvas>
-    <div id="camBadge">👀 Watching</div>
-  </div>
+  <div id="robotStage">
+    <canvas id="face"></canvas>
+    <canvas id="crackOverlay"></canvas>
+    <div id="edgeGlow"></div>
 
-  <div id="voiceBar">
-    <div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div>
-    <span id="heardText">Listening...</span>
-  </div>
+    <div id="voiceBar">
+      <div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div>
+      <span id="heardText">Listening...</span>
+    </div>
 
-  <div id="rpsStatusPill">ROCK...</div>
+    <div id="rpsStatusPill">ROCK...</div>
 
-  <!-- Bottom Small Window: Tire Movement + Single Cozmo Hand + Servo Degrees -->
-  <div id="chassisWindow">
-    <canvas id="chassisCanvas"></canvas>
-  </div>
+    <!-- Bottom Small Window: Tire Movement + Single Cozmo Hand + Fixed Servo Degrees -->
+    <div id="chassisWindow">
+      <canvas id="chassisCanvas"></canvas>
+    </div>
 
-  <!-- Blackjack Table Overlay -->
-  <div id="bjScreen">
-    <div class="bj-table">
+    <!-- Voice-Only Fullscreen Blackjack (Replaces Face, No Clickable Buttons!) -->
+    <div id="bjScreen">
       <div class="bj-header">
-        <div class="bj-title">🃏 TARSIER BLACKJACK</div>
-        <div class="bj-score" id="bjScore">You 0 · Tarsier 0</div>
+        <div class="bj-title">🃏 NORI BLACKJACK</div>
+        <div class="bj-score" id="bjScore">You 0 · Nori 0</div>
       </div>
-      <div class="bj-zone">
-        <div class="bj-zone-label"><span>Tarsier (Dealer)</span><span id="bjDealerVal">?</span></div>
-        <div class="bj-cards" id="bjDealerCards"></div>
+      <div class="bj-board">
+        <div class="bj-zone">
+          <div class="bj-zone-label"><span>Nori (Dealer)</span><span id="bjDealerVal">?</span></div>
+          <div class="bj-cards" id="bjDealerCards"></div>
+        </div>
+        <div class="bj-zone">
+          <div class="bj-zone-label"><span>You</span><span id="bjPlayerVal">0</span></div>
+          <div id="bjPlayerContainer"></div>
+        </div>
       </div>
-      <div class="bj-zone">
-        <div class="bj-zone-label"><span>You</span><span id="bjPlayerVal">0</span></div>
-        <div class="bj-cards" id="bjPlayerCards"></div>
-      </div>
-      <div id="bjStatus">Tap Hit or Stand (or say "Hit" / "Stand")</div>
-      <div class="bj-actions">
-        <button class="bj-btn primary" id="bjHitBtn">🃏 Hit</button>
-        <button class="bj-btn primary" id="bjStandBtn">✋ Stand</button>
-        <button class="bj-btn" id="bjDealBtn">🔄 Deal</button>
-        <button class="bj-btn danger" id="bjExitBtn">✖ Exit</button>
+      <div id="bjStatus">Listening... Say your move!</div>
+      <div class="bj-voice-hints" id="bjVoiceHints"></div>
+    </div>
+
+    <!-- Gemini-Style Google Search & Answer UI -->
+    <div id="aiAnswerScreen">
+      <div class="watch-glass" role="status" aria-live="polite">
+        <div class="watch-top">
+          <div class="gemini-search-pill">
+            <span class="g-dot">G</span>
+            <span id="aiQueryPill">Search</span>
+          </div>
+          <div class="watch-status">
+            <div class="watch-time-row"><span id="watchClock">00:00</span></div>
+            <div id="aiSubLabel">Nori</div>
+          </div>
+        </div>
+        <div id="aiAnswerBody"></div>
+        <div id="aiSources"></div>
+        <div class="watch-footer">
+          <div id="aiHintText">
+            <span id="aiCountdownText">Auto-closing...</span>
+            <span>Tap card to pin · Outside to close</span>
+          </div>
+          <div class="ai-progress-track"><div id="aiTimerBar"></div></div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- Gemini-Style Google Search & Answer UI -->
-  <div id="aiAnswerScreen">
-    <div class="watch-glass" role="status" aria-live="polite">
-      <div class="watch-orb-cool"></div>
-      <div class="watch-orb-warm"></div>
-      <div class="watch-top">
-        <div class="gemini-search-pill">
-          <span class="g-dot">G</span>
-          <span id="aiQueryPill">Search</span>
+    <!-- Circular Stopwatch Timer UI -->
+    <div id="timerScreen">
+      <div class="timer-ring-wrap">
+        <svg class="timer-svg" viewBox="0 0 300 300">
+          <circle class="timer-ticks" cx="150" cy="150" r="142" />
+          <circle class="timer-track" cx="150" cy="150" r="126" />
+          <circle id="timerProgress" cx="150" cy="150" r="126" />
+          <circle id="timerKnob" cx="150" cy="24" r="7" />
+        </svg>
+        <div class="timer-center">
+          <div id="timerLabel">TIMER</div>
+          <div id="timerDisplay">01:00</div>
+          <div id="timerSub">READY</div>
         </div>
-        <div class="watch-status">
-          <div class="watch-time-row"><span id="watchClock">00:00</span></div>
-          <div id="aiSubLabel">Tarsier</div>
-        </div>
-      </div>
-      <div id="aiAnswerBody"></div>
-      <div id="aiSources"></div>
-      <div class="watch-footer">
-        <div id="aiHintText">
-          <span id="aiCountdownText">Auto-closing...</span>
-          <span>Tap card to pin · Outside to close</span>
-        </div>
-        <div class="ai-progress-track"><div id="aiTimerBar"></div></div>
       </div>
     </div>
-  </div>
 
-  <!-- Circular Stopwatch Timer UI -->
-  <div id="timerScreen">
-    <div class="timer-ring-wrap">
-      <svg class="timer-svg" viewBox="0 0 300 300">
-        <circle class="timer-ticks" cx="150" cy="150" r="142" />
-        <circle class="timer-track" cx="150" cy="150" r="126" />
-        <circle id="timerProgress" cx="150" cy="150" r="126" />
-        <circle id="timerKnob" cx="150" cy="24" r="7" />
+    <div id="alarmScreen">
+      <svg class="check-svg" viewBox="0 0 100 100">
+        <circle class="check-circle" cx="50" cy="50" r="45" />
+        <path class="check-mark" d="M30 52 L44 66 L72 36" />
       </svg>
-      <div class="timer-center">
-        <div id="timerLabel">TIMER</div>
-        <div id="timerDisplay">01:00</div>
-        <div id="timerSub">READY</div>
+      <div id="alarmText">Alarm Set!</div>
+    </div>
+
+    <!-- Small Startup API Key Paste Window -->
+    <div id="apiKeyModal">
+      <div class="key-box">
+        <h3>🔑 Paste Gemini API Key</h3>
+        <p>Needed for Nori to search Google and answer questions with live info.</p>
+        <input id="modalKeyInput" type="password" placeholder="Paste AIza... key here" />
+        <div class="key-actions">
+          <button id="modalKeySkip">Later</button>
+          <button id="modalKeySave" class="primary">Save Key</button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div id="alarmScreen">
-    <svg class="check-svg" viewBox="0 0 100 100">
-      <circle class="check-circle" cx="50" cy="50" r="45" />
-      <path class="check-mark" d="M30 52 L44 66 L72 36" />
-    </svg>
-    <div id="alarmText">Alarm Set!</div>
-  </div>
+    <!-- Screen Adjust Mode Overlay -->
+    <div id="adjustOverlay">
+      <div class="adj-handle adj-tl" data-corner="tl"></div>
+      <div class="adj-handle adj-tr" data-corner="tr"></div>
+      <div class="adj-handle adj-bl" data-corner="bl"></div>
+      <div class="adj-handle adj-br" data-corner="br"></div>
+      <div class="adj-hud">
+        <div id="adjReadout">100% × 100% · Drag inside or corners</div>
+        <div class="adj-btns">
+          <button id="adjResetBtn">Reset Full</button>
+          <button id="adjDoneBtn" class="done">Done</button>
+        </div>
+      </div>
+    </div>
 
-  <button id="menuBtn">⚙</button>
-  <div id="panel">
-    <input class="ctrl" id="apiKeyInput" type="password" placeholder="Paste Gemini API Key here..." />
-    <div class="chatRow">
-      <input class="ctrl" id="textChatInput" type="text" placeholder="Ask or talk to Tarsier..." />
-      <button class="ctrl" id="sendChatBtn">Send</button>
-    </div>
-    <button class="ctrl" id="micBtn">🎤 Start Mic (Say "Tarsier ...")</button>
-    <button class="ctrl" id="camBtn">📷 Start Camera (Gestures &amp; Punch)</button>
-    <div class="row">
-      <button class="ctrl" id="rpsBtn">✌️ Play RPS</button>
-      <button class="ctrl" id="bjBtn">🃏 Play Blackjack</button>
-    </div>
-    <div class="row">
-      <button class="ctrl" id="punchTestBtn">💥 Test Punch</button>
+    <button id="menuBtn">⚙</button>
+    <div id="panel">
+      <input class="ctrl" id="apiKeyInput" type="password" placeholder="Paste Gemini API Key here..." />
+      <div class="chatRow">
+        <input class="ctrl" id="textChatInput" type="text" placeholder="Ask or talk to Nori..." />
+        <button class="ctrl" id="sendChatBtn">Send</button>
+      </div>
+      <button class="ctrl" id="micBtn">🎤 Start Mic (Say "Nori ...")</button>
+      <button class="ctrl" id="camBtn">📷 Start Camera (Hidden &amp; Fast)</button>
+      <div class="row">
+        <button class="ctrl" id="rpsBtn">✌️ Play RPS</button>
+        <button class="ctrl" id="bjBtn">🃏 Play Blackjack</button>
+      </div>
+      <div class="row">
+        <button class="ctrl" id="adjustBtn">📐 Adjust Screen</button>
+        <button class="ctrl" id="punchTestBtn">💥 Test Punch</button>
+      </div>
       <button class="ctrl" id="gunTestBtn">🔫 Test Gunshot</button>
+      <button class="ctrl" id="soundBtn">🔊 Sound Effects: ON</button>
+      <button class="ctrl" id="ttsBtn">🤖 Voice Mode: Silent (SFX)</button>
+      <select class="ctrl" id="voiceSelect" title="TTS Voice"></select>
+      <div class="row">
+        <button class="ctrl" onclick="setEmotion('idle')">😐 Idle</button>
+        <button class="ctrl" onclick="setEmotion('happy')">😊 Happy</button>
+        <button class="ctrl" onclick="setEmotion('excited')">🤩 Excited</button>
+        <button class="ctrl" onclick="setEmotion('playful')">😜 Wink</button>
+        <button class="ctrl" onclick="setEmotion('love')">😍 Love</button>
+        <button class="ctrl" onclick="setEmotion('curious')">🧐 Curious</button>
+        <button class="ctrl" onclick="setEmotion('sad')">😢 Sad</button>
+        <button class="ctrl" onclick="setEmotion('angry')">😠 Angry</button>
+        <button class="ctrl" onclick="setEmotion('surprised')">😲 Surprised</button>
+        <button class="ctrl" onclick="setEmotion('scared')">😱 Scared</button>
+        <button class="ctrl" onclick="setEmotion('confused')">🤨 Confused</button>
+        <button class="ctrl" onclick="setEmotion('dizzy')">😵 Dizzy</button>
+        <button class="ctrl" onclick="setEmotion('cool')">😎 Cool</button>
+        <button class="ctrl" onclick="setEmotion('sleepy')">😴 Sleepy</button>
+      </div>
+      <div id="status">Ready • Say "Nori ..."</div>
     </div>
-    <button class="ctrl" id="soundBtn">🔊 Sound Effects: ON</button>
-    <button class="ctrl" id="ttsBtn">🤖 Voice Mode: Silent (SFX)</button>
-    <select class="ctrl" id="voiceSelect" title="TTS Voice"></select>
-    <button class="ctrl" id="usbBtn">🔌 Connect Arduino (USB)</button>
-    <button class="ctrl" id="bleBtn">📶 Connect Arduino (BLE)</button>
-    <div class="row">
-      <button class="ctrl" onclick="setEmotion('idle')">😐 Idle</button>
-      <button class="ctrl" onclick="setEmotion('happy')">😊 Happy</button>
-      <button class="ctrl" onclick="setEmotion('excited')">🤩 Excited</button>
-      <button class="ctrl" onclick="setEmotion('playful')">😜 Wink</button>
-      <button class="ctrl" onclick="setEmotion('love')">😍 Love</button>
-      <button class="ctrl" onclick="setEmotion('curious')">🧐 Curious</button>
-      <button class="ctrl" onclick="setEmotion('sad')">😢 Sad</button>
-      <button class="ctrl" onclick="setEmotion('angry')">😠 Angry</button>
-      <button class="ctrl" onclick="setEmotion('surprised')">😲 Surprised</button>
-      <button class="ctrl" onclick="setEmotion('scared')">😱 Scared</button>
-      <button class="ctrl" onclick="setEmotion('confused')">🤨 Confused</button>
-      <button class="ctrl" onclick="setEmotion('dizzy')">😵 Dizzy</button>
-      <button class="ctrl" onclick="setEmotion('cool')">😎 Cool</button>
-      <button class="ctrl" onclick="setEmotion('sleepy')">😴 Sleepy</button>
-    </div>
-    <div id="status">Ready • Say "Tarsier ..."</div>
   </div>
 
   <script>
+    const stageEl = document.getElementById("robotStage");
     const canvas = document.getElementById("face"), ctx = canvas.getContext("2d");
     const crackCanvas = document.getElementById("crackOverlay"), crackCtx = crackCanvas.getContext("2d");
     const chassisCanvas = document.getElementById("chassisCanvas"), chassisCtx = chassisCanvas.getContext("2d");
@@ -543,16 +562,16 @@
     const aiCountdownText = document.getElementById("aiCountdownText");
     const watchClock = document.getElementById("watchClock");
     const panel = document.getElementById("panel");
-    const camPip = document.getElementById("camPip");
     const camVideo = document.getElementById("camVideo");
-    const camOverlay = document.getElementById("camOverlay");
-    const camOverlayCtx = camOverlay.getContext("2d");
-    const camBadge = document.getElementById("camBadge");
     const camBtn = document.getElementById("camBtn");
     const rpsStatusPill = document.getElementById("rpsStatusPill");
+    const apiKeyModal = document.getElementById("apiKeyModal");
+    const modalKeyInput = document.getElementById("modalKeyInput");
+    const adjustOverlay = document.getElementById("adjustOverlay");
+    const adjReadout = document.getElementById("adjReadout");
 
     function getRandomIdleDelay() {
-      return 3800 + Math.floor(Math.random() * 1400);
+      return 3800 + Math.floor(Math.random() * 1200);
     }
 
     let lastAnswerText = "";
@@ -576,10 +595,114 @@
       }
     });
 
-    apiKeyInput.value = localStorage.getItem("robot_gemini_key") || "";
-    apiKeyInput.addEventListener("input", () => {
-      localStorage.setItem("robot_gemini_key", apiKeyInput.value.trim().replace(/^["']|["']$/g, ""));
+    // --- API Key Storage & Startup Paste Modal ---
+    function getSavedApiKey() {
+      return (localStorage.getItem("robot_gemini_key") || "").trim().replace(/^["']|["']$/g, "");
+    }
+    function saveApiKey(val) {
+      const clean = (val || "").trim().replace(/^["']|["']$/g, "");
+      localStorage.setItem("robot_gemini_key", clean);
+      apiKeyInput.value = clean;
+      modalKeyInput.value = clean;
+    }
+    function openApiKeyModal() {
+      modalKeyInput.value = getSavedApiKey();
+      apiKeyModal.classList.add("active");
+      setTimeout(() => modalKeyInput.focus(), 100);
+    }
+    apiKeyInput.value = getSavedApiKey();
+    apiKeyInput.addEventListener("input", () => saveApiKey(apiKeyInput.value));
+    document.getElementById("modalKeySave").onclick = () => {
+      saveApiKey(modalKeyInput.value);
+      apiKeyModal.classList.remove("active");
+      statusEl.textContent = getSavedApiKey() ? "API key saved!" : "Offline mode (no key)";
+    };
+    document.getElementById("modalKeySkip").onclick = () => {
+      apiKeyModal.classList.remove("active");
+    };
+
+    // --- Adjustable Stage Dimensions ("Nori adjust screen") ---
+    let screenBox = { x: 0, y: 0, w: 100, h: 100 };
+    try {
+      const savedBox = JSON.parse(localStorage.getItem("nori_screen_box") || "null");
+      if (savedBox && savedBox.w >= 25 && savedBox.h >= 25) screenBox = savedBox;
+    } catch (_) {}
+
+    function applyScreenBox() {
+      screenBox.w = Math.max(28, Math.min(100, screenBox.w));
+      screenBox.h = Math.max(28, Math.min(100, screenBox.h));
+      screenBox.x = Math.max(0, Math.min(100 - screenBox.w, screenBox.x));
+      screenBox.y = Math.max(0, Math.min(100 - screenBox.h, screenBox.y));
+
+      stageEl.style.left = screenBox.x.toFixed(2) + "%";
+      stageEl.style.top = screenBox.y.toFixed(2) + "%";
+      stageEl.style.width = screenBox.w.toFixed(2) + "%";
+      stageEl.style.height = screenBox.h.toFixed(2) + "%";
+
+      adjReadout.textContent = `${Math.round(screenBox.w)}% × ${Math.round(screenBox.h)}% (X:${Math.round(screenBox.x)}% Y:${Math.round(screenBox.y)}%)`;
+      localStorage.setItem("nori_screen_box", JSON.stringify(screenBox));
+      resize();
+    }
+
+    let adjustDrag = null;
+    function startAdjustMode() {
+      panel.classList.remove("open");
+      adjustOverlay.classList.add("active");
+      statusEl.textContent = 'Adjust Mode: Drag box/corners · Say "Nori done"';
+    }
+    function stopAdjustMode() {
+      adjustOverlay.classList.remove("active");
+      statusEl.textContent = `Screen saved (${Math.round(screenBox.w)}% × ${Math.round(screenBox.h)}%)`;
+    }
+
+    adjustOverlay.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      e.preventDefault();
+      const handle = e.target.closest(".adj-handle");
+      adjustDrag = {
+        mode: handle ? handle.dataset.corner : "move",
+        startX: e.clientX,
+        startY: e.clientY,
+        orig: { ...screenBox }
+      };
+      adjustOverlay.setPointerCapture(e.pointerId);
     });
+    adjustOverlay.addEventListener("pointermove", (e) => {
+      if (!adjustDrag) return;
+      const vw = Math.max(200, window.innerWidth);
+      const vh = Math.max(200, window.innerHeight);
+      const dxPct = ((e.clientX - adjustDrag.startX) / vw) * 100;
+      const dyPct = ((e.clientY - adjustDrag.startY) / vh) * 100;
+      const o = adjustDrag.orig;
+
+      if (adjustDrag.mode === "move") {
+        screenBox.x = o.x + dxPct;
+        screenBox.y = o.y + dyPct;
+      } else {
+        if (adjustDrag.mode.includes("r")) screenBox.w = o.w + dxPct;
+        if (adjustDrag.mode.includes("b")) screenBox.h = o.h + dyPct;
+        if (adjustDrag.mode.includes("l")) {
+          const nw = Math.max(28, o.w - dxPct);
+          screenBox.x = o.x + (o.w - nw);
+          screenBox.w = nw;
+        }
+        if (adjustDrag.mode.includes("t")) {
+          const nh = Math.max(28, o.h - dyPct);
+          screenBox.y = o.y + (o.h - nh);
+          screenBox.h = nh;
+        }
+      }
+      applyScreenBox();
+    });
+    adjustOverlay.addEventListener("pointerup", () => { adjustDrag = null; });
+    adjustOverlay.addEventListener("pointercancel", () => { adjustDrag = null; });
+
+    document.getElementById("adjustBtn").onclick = startAdjustMode;
+    document.getElementById("adjResetBtn").onclick = () => {
+      screenBox = { x: 0, y: 0, w: 100, h: 100 };
+      applyScreenBox();
+    };
+    document.getElementById("adjDoneBtn").onclick = stopAdjustMode;
 
     function updateClock() {
       const d = new Date();
@@ -601,7 +724,8 @@
       }
       if (e.key === "m" || e.key === "M") panel.classList.toggle("open");
       else if (e.key === "Escape") {
-        if (panel.classList.contains("open")) panel.classList.remove("open");
+        if (adjustOverlay.classList.contains("active")) stopAdjustMode();
+        else if (panel.classList.contains("open")) panel.classList.remove("open");
         else if (isBlackjackOpen()) closeBlackjack();
         else if (isAnswerOpen()) closeAnswerCard();
       }
@@ -609,12 +733,13 @@
 
     let viewW = 800, viewH = 480;
     function resize() {
-      const nextW = window.innerWidth || document.documentElement.clientWidth || 800;
-      const nextH = window.innerHeight || document.documentElement.clientHeight || 480;
-      if (nextW < 20 || nextH < 20) return;
+      const nextW = stageEl.clientWidth || window.innerWidth || 800;
+      const nextH = stageEl.clientHeight || window.innerHeight || 480;
+      if (nextW < 40 || nextH < 40) return;
       viewW = nextW;
       viewH = nextH;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap DPR at 1.5 for smooth mobile rendering
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       canvas.width = Math.round(viewW * dpr);
       canvas.height = Math.round(viewH * dpr);
@@ -624,16 +749,14 @@
       crackCanvas.height = Math.round(viewH * dpr);
       crackCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const cw = Math.max(120, chassisCanvas.parentElement?.clientWidth || 326);
-      const ch = Math.max(60, chassisCanvas.parentElement?.clientHeight || 96);
+      const cw = Math.max(120, chassisCanvas.parentElement?.clientWidth || 296);
+      const ch = Math.max(54, chassisCanvas.parentElement?.clientHeight || 86);
       chassisCanvas.width = Math.round(cw * dpr);
       chassisCanvas.height = Math.round(ch * dpr);
       chassisCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener("resize", resize);
-    setTimeout(resize, 100);
-    setTimeout(resize, 400);
-    resize();
+    applyScreenBox();
 
     // --- Sound, Minimalist Mouth, Zip & Voice Selection ---
     let sfxEnabled = true, ttsEnabled = false, sfxCtx = null;
@@ -642,33 +765,27 @@
     let mouthAlpha = 0;
     let zipAnimActive = false;
     let zipStartTime = 0;
-    const ZIP_TOTAL_MS = 2600;
+    const ZIP_TOTAL_MS = 2400;
 
     let availableVoices = [];
     let selectedVoiceURI = localStorage.getItem("robot_voice_uri") || "";
 
     function updateEdgeGlow() {
-      const isListening = emotion === "listening";
+      const isListening = emotion === "listening" || isBlackjackOpen();
       edgeGlow.classList.toggle("listening", isListening);
       edgeGlow.classList.toggle("speaking", !isListening && isRobotSpeaking);
       edgeGlow.classList.toggle("speak-mode", !isListening && !isRobotSpeaking && ttsEnabled);
     }
 
-    function scoreFemaleVoice(v, hasBengaliScript) {
+    function scoreFemaleVoice(v) {
       const name = (v.name || "").toLowerCase();
       const lang = (v.lang || "").toLowerCase();
       let score = 0;
       if (/\b(male|bashkar|pradeep|prabhat|rishi|hemant|david|mark|george|daniel|alex|fred|thomas|guy|arthur|ryan)\b/i.test(name)) score -= 100;
       if (/\b(female|woman|tanishaa|nabanita|neerja|heera|veena|ananya|kavya|priya|kalpana|swara|aditi|raveena|shruti|dalia|zira|samantha|victoria|karen|aria|jenny)\b/i.test(name)) score += 40;
       if (/natural|online|neural|google/i.test(name)) score += 10;
-      if (hasBengaliScript) {
-        if (lang === "bn-in") score += 120;
-        else if (lang.startsWith("bn")) score += 90;
-      } else {
-        if (lang === "en-in") score += 95;
-        else if (lang === "bn-in") score += 75;
-        else if (lang.startsWith("en-")) score += 40;
-      }
+      if (lang === "en-in") score += 75;
+      else if (lang.startsWith("en-")) score += 50;
       return score;
     }
 
@@ -676,7 +793,7 @@
       if (!window.speechSynthesis) return;
       availableVoices = window.speechSynthesis.getVoices() || [];
       if (!availableVoices.length) return;
-      const sorted = [...availableVoices].sort((a, b) => scoreFemaleVoice(b, false) - scoreFemaleVoice(a, false));
+      const sorted = [...availableVoices].sort((a, b) => scoreFemaleVoice(b) - scoreFemaleVoice(a));
       voiceSelect.innerHTML = "";
       const autoOpt = document.createElement("option");
       autoOpt.value = "";
@@ -702,17 +819,16 @@
       localStorage.setItem("robot_voice_uri", selectedVoiceURI);
     });
 
-    function pickVoiceForText(text) {
+    function pickVoiceForText() {
       if (!availableVoices.length && window.speechSynthesis) {
         availableVoices = window.speechSynthesis.getVoices() || [];
       }
       if (!availableVoices.length) return null;
-      const hasBengali = /[\u0980-\u09FF]/.test(text);
-      if (selectedVoiceURI && !hasBengali) {
+      if (selectedVoiceURI) {
         const custom = availableVoices.find(v => v.voiceURI === selectedVoiceURI);
         if (custom) return custom;
       }
-      const sorted = [...availableVoices].sort((a, b) => scoreFemaleVoice(b, hasBengali) - scoreFemaleVoice(a, hasBengali));
+      const sorted = [...availableVoices].sort((a, b) => scoreFemaleVoice(b) - scoreFemaleVoice(a));
       return sorted[0] || null;
     }
 
@@ -892,7 +1008,7 @@
       clearTimeout(speakSafetyTimer);
 
       const u = new SpeechSynthesisUtterance(clean);
-      const chosenVoice = pickVoiceForText(clean);
+      const chosenVoice = pickVoiceForText();
       if (chosenVoice) {
         u.voice = chosenVoice;
         u.lang = chosenVoice.lang;
@@ -974,7 +1090,7 @@
     function showAnswerCard(answer, isLiveWeb = false, queryLabel = "Search", sources = [], labelOverride = "") {
       lastAnswerText = answer || "";
       updateClock();
-      aiQueryPill.textContent = queryLabel || "Tarsier Search";
+      aiQueryPill.textContent = queryLabel || "Nori Search";
       aiSubLabel.classList.remove("live", "warn");
       if (labelOverride) {
         aiSubLabel.textContent = labelOverride;
@@ -1024,7 +1140,7 @@
       }
 
       voiceBar.classList.remove("active");
-      document.body.classList.add("answer-open");
+      stageEl.classList.add("answer-open");
       aiAnswerScreen.classList.add("active");
 
       answerPinned = false;
@@ -1072,7 +1188,7 @@
       if (!isAnswerOpen()) return;
       cancelAnimationFrame(answerCloseRAF);
       aiAnswerScreen.classList.remove("active");
-      document.body.classList.remove("answer-open");
+      stageEl.classList.remove("answer-open");
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
         isRobotSpeaking = false;
@@ -1116,7 +1232,6 @@
       timerKnobEl.classList.remove("urgent");
       timerKnobEl.style.opacity = "1";
       timerScreen.classList.add("active");
-      sendToArduino("T");
 
       function tickTimer(now) {
         const remMs = Math.max(0, timerEndTime - now);
@@ -1161,7 +1276,6 @@
       document.getElementById("alarmText").textContent = label;
       el.classList.remove("active"); void el.offsetWidth; el.classList.add("active");
       playEmotionSound("alarm_set");
-      sendToArduino("M");
       setTimeout(() => { el.classList.remove("active"); setEmotion("happy", getRandomIdleDelay()); }, 1900);
     }
 
@@ -1171,18 +1285,18 @@
     const CRACK_DURATION_MS = 4600;
     let crackImpacts = [];
     let glassShards = [];
-    let activeBullets = []; // { sx, sy, tx, ty, start, dur, hit, isGun }
+    let activeBullets = [];
 
     function generateCrackGeometry(cx, cy, isBulletHole = false) {
       const lines = [], rings = [];
-      const numRays = isBulletHole ? (16 + Math.floor(Math.random() * 5)) : (13 + Math.floor(Math.random() * 5));
+      const numRays = isBulletHole ? 16 : 13;
       const maxR = Math.hypot(viewW, viewH) * (isBulletHole ? 0.58 : 0.65);
 
       for (let i = 0; i < numRays; i++) {
         const baseAng = (i / numRays) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
         let x = cx, y = cy, ang = baseAng;
         const pts = [{ x, y }];
-        const steps = 6 + Math.floor(Math.random() * 5);
+        const steps = 6 + Math.floor(Math.random() * 4);
         for (let s = 1; s <= steps; s++) {
           const stepLen = (maxR / steps) * (0.45 + Math.random() * 0.75);
           ang += (Math.random() - 0.5) * 0.42;
@@ -1190,9 +1304,9 @@
           y += Math.sin(ang) * stepLen;
           pts.push({ x, y });
 
-          if (s >= 2 && Math.random() < 0.55) {
+          if (s >= 2 && Math.random() < 0.5) {
             const bAng = ang + (Math.random() > 0.5 ? 0.55 : -0.55);
-            const bLen = stepLen * (0.6 + Math.random() * 0.8);
+            const bLen = stepLen * (0.6 + Math.random() * 0.7);
             const bx1 = x + Math.cos(bAng) * bLen * 0.5;
             const by1 = y + Math.sin(bAng) * bLen * 0.5;
             const bx2 = bx1 + Math.cos(bAng + (Math.random() - 0.5) * 0.4) * bLen * 0.65;
@@ -1200,7 +1314,7 @@
             lines.push({ pts: [{ x, y }, { x: bx1, y: by1 }, { x: bx2, y: by2 }], width: 1.2 });
           }
         }
-        lines.push({ pts, width: i % 2 === 0 ? 2.3 : 1.5 });
+        lines.push({ pts, width: i % 2 === 0 ? 2.2 : 1.5 });
       }
 
       [26, 62, 118, 195].forEach((radius) => {
@@ -1222,28 +1336,28 @@
       crackImpacts = [generateCrackGeometry(ix, iy, isGunshot)];
 
       glassShards = [];
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 24; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 2.5 + Math.random() * 7.5;
+        const spd = 2.5 + Math.random() * 7;
         glassShards.push({
-          x: ix + (Math.random() - 0.5) * 35,
-          y: iy + (Math.random() - 0.5) * 35,
+          x: ix + (Math.random() - 0.5) * 32,
+          y: iy + (Math.random() - 0.5) * 32,
           vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 3.2,
-          size: 6 + Math.random() * 14,
+          size: 5 + Math.random() * 12,
           rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.28,
           alpha: 0.92
         });
       }
 
       playGlassCrackSound(isGunshot);
-      document.body.classList.remove("punch-shake");
-      void document.body.offsetWidth;
-      document.body.classList.add("punch-shake");
+      stageEl.classList.remove("punch-shake");
+      void stageEl.offsetWidth;
+      stageEl.classList.add("punch-shake");
       edgeGlow.classList.add("impact");
       setTimeout(() => {
-        document.body.classList.remove("punch-shake");
+        stageEl.classList.remove("punch-shake");
         edgeGlow.classList.remove("impact");
-      }, 480);
+      }, 460);
 
       rpsState.active = false;
       rpsStatusPill.classList.remove("active");
@@ -1251,7 +1365,7 @@
       heardText.textContent = isGunshot ? "🔫 BANG! Bullet hit screen!" : "💥 OUCH! Screen cracked!";
       showVoiceBar(2600);
       if (ttsEnabled) {
-        speakReply(isGunshot ? "Whoa! You shot my screen! I am so dizzy!" : "Ow! Why did you punch me?");
+        speakReply(isGunshot ? "Whoa! You shot my screen! I am dizzy!" : "Ow! Why did you punch me?");
       }
 
       setTimeout(() => {
@@ -1262,6 +1376,7 @@
     }
 
     function triggerPunch(fromSource = "camera") {
+      if (rpsState.active) return;
       const now = performance.now();
       if (crackActive && now - crackStartTime < 1400) return;
       const ix = viewW * (0.42 + Math.random() * 0.16);
@@ -1271,15 +1386,16 @@
     }
 
     function triggerGunshot(normX = 0.25, normY = 0.65, fromSource = "camera") {
+      if (rpsState.active) return;
       const now = performance.now();
       if (crackActive && now - crackStartTime < 1400) return;
 
-      const sx = viewW * (1 - normX); // mirrored preview coords
+      const sx = viewW * (1 - normX);
       const sy = viewH * normY;
       const tx = viewW * (0.44 + Math.random() * 0.12);
       const ty = viewH * (0.38 + Math.random() * 0.14);
 
-      playTone(1100, 220, 0.11, "sawtooth", 0, 0.22); // Muzzle crack
+      playTone(1100, 220, 0.11, "sawtooth", 0, 0.22);
       activeBullets.push({ sx, sy, tx, ty, start: now, dur: 150, hit: false });
       statusEl.textContent = `Finger gun fired (${fromSource})!`;
     }
@@ -1295,7 +1411,6 @@
     function drawCracks(now) {
       crackCtx.clearRect(0, 0, viewW, viewH);
 
-      // Draw flying bullets + muzzle flash
       for (let i = activeBullets.length - 1; i >= 0; i--) {
         const b = activeBullets[i];
         const p = Math.min(1, (now - b.start) / b.dur);
@@ -1305,17 +1420,15 @@
         const tailX = b.sx + (b.tx - b.sx) * tailP;
         const tailY = b.sy + (b.ty - b.sy) * tailP;
 
-        // Muzzle flash
         if (p < 0.35) {
-          const mg = crackCtx.createRadialGradient(b.sx, b.sy, 2, b.sx, b.sy, 55 * (1 - p));
+          const mg = crackCtx.createRadialGradient(b.sx, b.sy, 2, b.sx, b.sy, 50 * (1 - p));
           mg.addColorStop(0, "rgba(255, 250, 200, 0.95)");
           mg.addColorStop(0.5, "rgba(255, 160, 40, 0.6)");
           mg.addColorStop(1, "rgba(255, 80, 0, 0)");
           crackCtx.fillStyle = mg;
-          crackCtx.beginPath(); crackCtx.arc(b.sx, b.sy, 55, 0, Math.PI * 2); crackCtx.fill();
+          crackCtx.beginPath(); crackCtx.arc(b.sx, b.sy, 50, 0, Math.PI * 2); crackCtx.fill();
         }
 
-        // Tracer streak
         const grad = crackCtx.createLinearGradient(tailX, tailY, bx, by);
         grad.addColorStop(0, "rgba(255, 160, 40, 0)");
         grad.addColorStop(1, "rgba(255, 240, 160, 0.95)");
@@ -1324,7 +1437,6 @@
         crackCtx.lineCap = "round";
         crackCtx.beginPath(); crackCtx.moveTo(tailX, tailY); crackCtx.lineTo(bx, by); crackCtx.stroke();
 
-        // Glowing metallic bullet head growing as it approaches screen
         const ang = Math.atan2(b.ty - b.sy, b.tx - b.sx);
         const scale = 0.7 + p * 1.1;
         crackCtx.save();
@@ -1332,15 +1444,11 @@
         crackCtx.rotate(ang);
         crackCtx.scale(scale, scale);
         crackCtx.fillStyle = "#ffd166";
-        crackCtx.shadowColor = "#ff9f1c";
-        crackCtx.shadowBlur = 14;
         crackCtx.beginPath();
         crackCtx.ellipse(0, 0, 11, 4.5, 0, 0, Math.PI * 2);
         crackCtx.fill();
         crackCtx.fillStyle = "#fff";
-        crackCtx.beginPath();
-        crackCtx.arc(4, 0, 2.5, 0, Math.PI * 2);
-        crackCtx.fill();
+        crackCtx.beginPath(); crackCtx.arc(4, 0, 2.5, 0, Math.PI * 2); crackCtx.fill();
         crackCtx.restore();
 
         if (p >= 1 && !b.hit) {
@@ -1364,17 +1472,17 @@
       crackCtx.globalAlpha = fade;
 
       for (const imp of crackImpacts) {
-        const g = crackCtx.createRadialGradient(imp.cx, imp.cy, 2, imp.cx, imp.cy, 150);
-        g.addColorStop(0, "rgba(255, 255, 255, 0.72)");
+        const g = crackCtx.createRadialGradient(imp.cx, imp.cy, 2, imp.cx, imp.cy, 130);
+        g.addColorStop(0, "rgba(255, 255, 255, 0.7)");
         g.addColorStop(0.25, "rgba(180, 245, 255, 0.25)");
         g.addColorStop(1, "rgba(0, 0, 0, 0)");
         crackCtx.fillStyle = g;
-        crackCtx.beginPath(); crackCtx.arc(imp.cx, imp.cy, 150, 0, Math.PI * 2); crackCtx.fill();
+        crackCtx.beginPath(); crackCtx.arc(imp.cx, imp.cy, 130, 0, Math.PI * 2); crackCtx.fill();
 
         crackCtx.lineCap = "round"; crackCtx.lineJoin = "round";
         for (const l of imp.lines) {
-          crackCtx.strokeStyle = "rgba(0, 0, 0, 0.68)";
-          crackCtx.lineWidth = l.width + 2.2;
+          crackCtx.strokeStyle = "rgba(0, 0, 0, 0.65)";
+          crackCtx.lineWidth = l.width + 2;
           crackCtx.beginPath();
           l.pts.forEach((p, idx) => idx === 0 ? crackCtx.moveTo(p.x + 1.5, p.y + 1.5) : crackCtx.lineTo(p.x + 1.5, p.y + 1.5));
           crackCtx.stroke();
@@ -1386,20 +1494,18 @@
           crackCtx.stroke();
         }
         for (const ring of imp.rings) {
-          crackCtx.strokeStyle = "rgba(215, 248, 255, 0.64)";
-          crackCtx.lineWidth = 1.3;
+          crackCtx.strokeStyle = "rgba(215, 248, 255, 0.62)";
+          crackCtx.lineWidth = 1.2;
           crackCtx.beginPath();
           ring.forEach((p, idx) => idx === 0 ? crackCtx.moveTo(p.x, p.y) : crackCtx.lineTo(p.x, p.y));
           crackCtx.stroke();
         }
 
-        // Dark bullet hole center if fired from finger gun
         if (imp.isBulletHole) {
           crackCtx.fillStyle = "rgba(6, 10, 14, 0.95)";
           crackCtx.strokeStyle = "rgba(220, 250, 255, 0.9)";
           crackCtx.lineWidth = 2.2;
-          crackCtx.beginPath();
-          crackCtx.arc(imp.cx, imp.cy, 11, 0, Math.PI * 2);
+          crackCtx.beginPath(); crackCtx.arc(imp.cx, imp.cy, 10, 0, Math.PI * 2);
           crackCtx.fill(); crackCtx.stroke();
         }
       }
@@ -1424,7 +1530,7 @@
       crackCtx.restore();
     }
 
-    // --- Cozmo / EMO Face Engine + Tire & Single-Hand Motion Engine ---
+    // --- Cozmo / EMO Face Engine + Tire & Fixed-Angle Single-Hand Motion Engine ---
     let emotion = "idle", micLevel = 0, lookX = 0, lookY = 0, targetLookX = 0, targetLookY = 0;
     let blinkScale = 1, nextBlink = performance.now() + 2500;
     let emotionResetTimer = null, voiceBarHideTimer = null;
@@ -1450,6 +1556,26 @@
       dizzy:     { w: 118, h: 118, r: 58, tilt: 0,     topCut: 0,    topSlope: 0,     botCurveL: 0,    botCurveR: 0,    headTilt: 0.1,   asymL: 1.06, asymR: 0.94, color: [195, 130, 255] },
       cool:      { w: 126, h: 98,  r: 26, tilt: 0,     topCut: 0.38, topSlope: 0.04,  botCurveL: 0,    botCurveR: 0,    headTilt: -0.06, asymL: 1,    asymR: 1,    color: [0, 220, 255] },
       sleepy:    { w: 116, h: 90,  r: 28, tilt: 0.06,  topCut: 0.56, topSlope: -0.08, botCurveL: 0.12, botCurveR: 0.12, headTilt: -0.07, asymL: 1,    asymR: 1,    color: [40, 175, 235] }
+    };
+
+    // FIXED Servo Angles (10°..170°) per emotion — NEVER moves when idle!
+    const EMOTION_SERVO_DEG = {
+      idle: 20,
+      sleepy: 10,
+      sad: 15,
+      cool: 55,
+      listening: 85,
+      dizzy: 95,
+      thinking: 105,
+      curious: 115,
+      confused: 115,
+      playful: 125,
+      happy: 135,
+      love: 145,
+      angry: 150,
+      excited: 165,
+      surprised: 170,
+      scared: 170
     };
 
     const spring = {
@@ -1482,12 +1608,13 @@
       }
     }
 
-    // Tire & Single Cozmo Lift-Arm State (Servo 0° - 180°, NEVER keeps going forward)
+    // Tire & Fixed-Angle Single Cozmo Lift-Arm State
     const chassis = {
       wheelL: 0, wheelR: 0,
       treadPhaseL: 0, treadPhaseR: 0,
       groundOffset: 0,
-      armPos: 0.08, armVel: 0, armTarget: 0.08, // 0..1 -> maps to 0°..180° servo!
+      servoDeg: 20,              // Fixed exact servo degree (10..170)
+      displayDeg: 20,            // Smoothly eased degree for visual arm
       bodyX: 0, bodyPitch: 0, bodyBob: 0,
       driveLabel: "IDLE",
       overrideUntil: 0,
@@ -1501,109 +1628,96 @@
 
     function updateChassisMotion(now) {
       const age = now - emotionChangedAt;
-      let targetL = 0, targetR = 0, targetArm = 0.08, label = "IDLE";
+      let targetL = 0, targetR = 0, label = "IDLE";
+      let targetDeg = EMOTION_SERVO_DEG[emotion] ?? 20;
 
       if (now < chassis.overrideUntil && chassis.overrideFn) {
         const res = chassis.overrideFn(now);
-        targetL = res.l; targetR = res.r; targetArm = res.arm; label = res.label;
+        targetL = res.l; targetR = res.r;
+        if (typeof res.deg === "number") targetDeg = res.deg;
+        label = res.label;
       } else if (emotion === "angry") {
         // Keeps moving forward and backward aggressively for a short while
-        if (age < 3800) {
+        if (age < 3600) {
           const osc = Math.sin(age * 0.013);
           const surge = osc >= 0 ? 0.96 : -0.96;
           targetL = surge; targetR = surge;
-          targetArm = osc >= 0 ? 0.86 : 0.1;
           label = surge > 0 ? "FWD ⇄ REV" : "REV ⇄ FWD";
         } else {
-          targetArm = 0.25; label = "ANGRY";
+          label = "ANGRY";
         }
       } else if (emotion === "happy") {
-        // Joyful forward & backward bounce dance
-        if (age < 2600) {
+        if (age < 2400) {
           const fb = Math.sin(age * 0.01);
           const wig = Math.sin(age * 0.018) * 0.25;
           targetL = fb * 0.58 + wig;
           targetR = fb * 0.58 - wig;
-          targetArm = 0.55 + Math.sin(age * 0.011) * 0.34;
           label = fb >= 0 ? "FWD ⇄ REV" : "REV ⇄ FWD";
         } else {
-          targetArm = 0.38; label = "HAPPY";
+          label = "HAPPY";
         }
       } else if (emotion === "excited") {
-        const fast = Math.sin(age * 0.016);
-        targetL = fast * 0.88;
-        targetR = -fast * 0.88;
-        targetArm = 0.55 + Math.sin(age * 0.022) * 0.42;
-        label = "SPIN ⇄";
+        if (age < 2600) {
+          const fast = Math.sin(age * 0.016);
+          targetL = fast * 0.88;
+          targetR = -fast * 0.88;
+          label = "SPIN ⇄";
+        } else label = "EXCITED";
       } else if (emotion === "playful") {
         if (age < 1700) {
           const hop = Math.sin(age * 0.013);
           targetL = hop * 0.62;
           targetR = hop * 0.42;
-          targetArm = 0.52 + Math.sin(age * 0.016) * 0.32;
           label = "FWD ⇄ REV";
-        } else {
-          targetArm = 0.28; label = "PLAYFUL";
-        }
+        } else label = "PLAYFUL";
       } else if (emotion === "love") {
-        if (age < 2400) {
+        if (age < 2200) {
           const rock = Math.sin(age * 0.0075);
-          targetL = rock * 0.42;
-          targetR = rock * 0.42;
+          targetL = rock * 0.42; targetR = rock * 0.42;
           label = "FWD ⇄ REV";
-        } else {
-          label = "LOVE";
-        }
-        targetArm = 0.68 + Math.sin(age * 0.006) * 0.1;
+        } else label = "LOVE";
       } else if (emotion === "sad") {
-        if (age < 1200) { targetL = -0.34; targetR = -0.34; label = "▼ RETREAT"; }
+        if (age < 1100) { targetL = -0.34; targetR = -0.34; label = "▼ RETREAT"; }
         else label = "DROOP";
-        targetArm = 0.02;
       } else if (emotion === "surprised") {
         if (age < 420) { targetL = -0.92; targetR = -0.92; label = "▼ JOLT!"; }
         else label = "SHOCKED";
-        targetArm = 0.96;
       } else if (emotion === "scared") {
         if (age < 950) {
           targetL = -0.88 + Math.sin(now * 0.07) * 0.2;
           targetR = -0.88 - Math.sin(now * 0.07) * 0.2;
           label = "▼ RECOIL!";
         } else label = "SHAKING";
-        targetArm = 0.98;
       } else if (emotion === "dizzy") {
-        const d = Math.max(0, 1 - age / 2800);
+        const d = Math.max(0, 1 - age / 2600);
         targetL = 0.65 * d; targetR = -0.65 * d;
-        targetArm = 0.42 + Math.sin(now * 0.012) * 0.22;
         label = d > 0.1 ? "⟲ WOBBLE" : "DIZZY";
       } else if (emotion === "curious" || emotion === "confused") {
-        // Peeks forward then steps back (never only forward)
         if (age < 550) { targetL = 0.35; targetR = 0.35; label = "▲ PEEK"; }
         else if (age < 1100) { targetL = -0.35; targetR = -0.35; label = "▼ BACK"; }
         else label = "CURIOUS";
-        targetArm = 0.56;
       } else if (emotion === "cool") {
-        if (age < 1400) {
+        if (age < 1300) {
           const groove = Math.sin(age * 0.008);
           targetL = groove * 0.36; targetR = groove * 0.36;
           label = "FWD ⇄ REV";
         } else label = "COOL";
-        targetArm = 0.28;
       } else if (emotion === "listening") {
-        if (age < 320) { targetL = 0.38; targetR = 0.38; label = "▲ READY"; }
-        else if (age < 640) { targetL = -0.38; targetR = -0.38; label = "▼ SET"; }
+        if (age < 300) { targetL = 0.36; targetR = 0.36; label = "▲ READY"; }
+        else if (age < 600) { targetL = -0.36; targetR = -0.36; label = "▼ SET"; }
         else label = "LISTEN";
-        targetArm = 0.42;
       } else if (emotion === "thinking") {
         if (age < 1200) {
           const pace = Math.sin(age * 0.008);
           targetL = pace * 0.28; targetR = pace * 0.28;
           label = "FWD ⇄ REV";
         } else label = "THINK";
-        targetArm = 0.62;
       } else if (emotion === "sleepy") {
-        targetArm = 0.0; label = "SLEEP";
+        label = "SLEEP";
       } else {
-        targetArm = 0.08 + Math.sin(now * 0.0025) * 0.02;
+        // IDLE: 0 wheel movement, 0 servo movement!
+        targetL = 0; targetR = 0;
+        targetDeg = EMOTION_SERVO_DEG.idle;
         label = "IDLE";
       }
 
@@ -1616,41 +1730,33 @@
       const avgSpeed = (chassis.wheelL + chassis.wheelR) * 0.5;
       chassis.groundOffset = (chassis.groundOffset + avgSpeed * 3.6) % 24;
 
-      chassis.bodyX += (avgSpeed * 14 - chassis.bodyX) * 0.14;
+      chassis.bodyX += (avgSpeed * 12 - chassis.bodyX) * 0.14;
       chassis.bodyPitch += (avgSpeed * 0.08 - chassis.bodyPitch) * 0.18;
-      chassis.bodyBob = Math.abs(avgSpeed) * Math.sin(now * 0.04) * 1.4;
+      chassis.bodyBob = Math.abs(avgSpeed) * Math.sin(now * 0.04) * 1.3;
 
-      chassis.armTarget = Math.max(0, Math.min(1, targetArm));
-      const armSpring = stepSpring(chassis.armPos, chassis.armVel, chassis.armTarget, 0.16, 0.72);
-      chassis.armPos = Math.max(0, Math.min(1, armSpring.val));
-      chassis.armVel = armSpring.vel;
+      chassis.servoDeg = Math.max(10, Math.min(170, Math.round(targetDeg)));
+      chassis.displayDeg += (chassis.servoDeg - chassis.displayDeg) * 0.22;
     }
 
     function drawChassisWindow(eyeColor) {
-      const w = Math.max(120, chassisCanvas.parentElement?.clientWidth || 326);
-      const h = Math.max(60, chassisCanvas.parentElement?.clientHeight || 96);
+      const w = Math.max(120, chassisCanvas.parentElement?.clientWidth || 296);
+      const h = Math.max(54, chassisCanvas.parentElement?.clientHeight || 86);
       chassisCtx.clearRect(0, 0, w, h);
 
-      chassisCtx.strokeStyle = "rgba(0, 240, 255, 0.07)";
-      chassisCtx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 20) {
-        chassisCtx.beginPath(); chassisCtx.moveTo(gx, 0); chassisCtx.lineTo(gx, h); chassisCtx.stroke();
-      }
-
-      const groundY = h - 16;
-      chassisCtx.strokeStyle = "rgba(0, 240, 255, 0.32)";
-      chassisCtx.lineWidth = 1.5;
+      const groundY = h - 14;
+      chassisCtx.strokeStyle = "rgba(0, 240, 255, 0.3)";
+      chassisCtx.lineWidth = 1.4;
       chassisCtx.beginPath(); chassisCtx.moveTo(10, groundY); chassisCtx.lineTo(w * 0.54, groundY); chassisCtx.stroke();
 
       chassisCtx.strokeStyle = "rgba(0, 240, 255, 0.45)";
       for (let tx = -24; tx < w * 0.54 + 24; tx += 16) {
         const px = tx - chassis.groundOffset;
         if (px >= 10 && px <= w * 0.54) {
-          chassisCtx.beginPath(); chassisCtx.moveTo(px, groundY); chassisCtx.lineTo(px - 4, groundY + 5); chassisCtx.stroke();
+          chassisCtx.beginPath(); chassisCtx.moveTo(px, groundY); chassisCtx.lineTo(px - 4, groundY + 4); chassisCtx.stroke();
         }
       }
 
-      const rx = 72 + chassis.bodyX;
+      const rx = Math.round(w * 0.24) + chassis.bodyX;
       const ry = groundY - 2 + chassis.bodyBob;
 
       chassisCtx.save();
@@ -1659,114 +1765,103 @@
 
       chassisCtx.fillStyle = "#16242f";
       chassisCtx.strokeStyle = eyeColor;
-      chassisCtx.lineWidth = 1.6;
-      drawRoundedRect(chassisCtx, -28, -32, 46, 22, 6);
+      chassisCtx.lineWidth = 1.5;
+      drawRoundedRect(chassisCtx, -26, -30, 44, 20, 5);
       chassisCtx.fill(); chassisCtx.stroke();
 
       chassisCtx.save();
-      chassisCtx.translate(-2, -34);
-      chassisCtx.rotate(spring.headTilt * 0.6);
+      chassisCtx.translate(-2, -32);
+      chassisCtx.rotate(spring.headTilt * 0.5);
       chassisCtx.fillStyle = "#111c24";
-      drawRoundedRect(chassisCtx, -17, -21, 36, 23, 7);
+      drawRoundedRect(chassisCtx, -16, -20, 34, 21, 6);
       chassisCtx.fill(); chassisCtx.stroke();
 
       chassisCtx.fillStyle = "#04080c";
-      drawRoundedRect(chassisCtx, -5, -17, 21, 14, 4);
+      drawRoundedRect(chassisCtx, -4, -16, 19, 13, 4);
       chassisCtx.fill();
 
       chassisCtx.fillStyle = eyeColor;
-      chassisCtx.shadowColor = eyeColor;
-      chassisCtx.shadowBlur = 8;
-      const miniEyeH = emotion === "sleepy" ? 2 : emotion === "angry" ? 5 : 8;
-      drawRoundedRect(chassisCtx, 1, -14 + (8 - miniEyeH) / 2, 5, miniEyeH, 2);
+      const miniEyeH = emotion === "sleepy" ? 2 : emotion === "angry" ? 5 : 7;
+      drawRoundedRect(chassisCtx, 1, -13 + (7 - miniEyeH) / 2, 4.5, miniEyeH, 2);
       chassisCtx.fill();
-      drawRoundedRect(chassisCtx, 9, -14 + (8 - miniEyeH) / 2, 5, miniEyeH, 2);
+      drawRoundedRect(chassisCtx, 8, -13 + (7 - miniEyeH) / 2, 4.5, miniEyeH, 2);
       chassisCtx.fill();
-      chassisCtx.shadowBlur = 0;
       chassisCtx.restore();
 
-      const treadW = 54, treadH = 16, treadX = -29, treadY = -14;
+      const treadW = 50, treadH = 14, treadX = -27, treadY = -12;
       chassisCtx.fillStyle = "#0c141a";
       chassisCtx.strokeStyle = "rgba(180, 240, 255, 0.7)";
-      chassisCtx.lineWidth = 1.6;
-      drawRoundedRect(chassisCtx, treadX, treadY, treadW, treadH, 8);
+      chassisCtx.lineWidth = 1.4;
+      drawRoundedRect(chassisCtx, treadX, treadY, treadW, treadH, 7);
       chassisCtx.fill(); chassisCtx.stroke();
 
-      const notchSpacing = 9;
+      const notchSpacing = 8;
       const phase = ((chassis.treadPhaseL + chassis.treadPhaseR) * 0.5) * 6;
       chassisCtx.save();
-      drawRoundedRect(chassisCtx, treadX, treadY, treadW, treadH, 8);
+      drawRoundedRect(chassisCtx, treadX, treadY, treadW, treadH, 7);
       chassisCtx.clip();
       chassisCtx.strokeStyle = eyeColor;
-      chassisCtx.lineWidth = 2;
+      chassisCtx.lineWidth = 1.8;
       for (let nx = treadX - notchSpacing; nx < treadX + treadW + notchSpacing; nx += notchSpacing) {
         const px = nx + ((phase % notchSpacing) + notchSpacing) % notchSpacing;
         chassisCtx.beginPath();
-        chassisCtx.moveTo(px, treadY); chassisCtx.lineTo(px, treadY + 4);
-        chassisCtx.moveTo(treadX + treadW - (px - treadX), treadY + treadH - 4);
+        chassisCtx.moveTo(px, treadY); chassisCtx.lineTo(px, treadY + 3.5);
+        chassisCtx.moveTo(treadX + treadW - (px - treadX), treadY + treadH - 3.5);
         chassisCtx.lineTo(treadX + treadW - (px - treadX), treadY + treadH);
         chassisCtx.stroke();
       }
       chassisCtx.restore();
 
-      for (const wx of [-19, 15]) {
-        const wy = -6;
+      for (const wx of [-17, 13]) {
+        const wy = -5;
         chassisCtx.fillStyle = "#182834";
         chassisCtx.strokeStyle = eyeColor;
-        chassisCtx.lineWidth = 1.4;
-        chassisCtx.beginPath(); chassisCtx.arc(wx, wy, 5.5, 0, Math.PI * 2); chassisCtx.fill(); chassisCtx.stroke();
+        chassisCtx.lineWidth = 1.3;
+        chassisCtx.beginPath(); chassisCtx.arc(wx, wy, 5, 0, Math.PI * 2); chassisCtx.fill(); chassisCtx.stroke();
         const ang = phase * 0.4;
         chassisCtx.beginPath();
-        chassisCtx.moveTo(wx + Math.cos(ang) * 4, wy + Math.sin(ang) * 4);
-        chassisCtx.lineTo(wx - Math.cos(ang) * 4, wy - Math.sin(ang) * 4);
+        chassisCtx.moveTo(wx + Math.cos(ang) * 3.5, wy + Math.sin(ang) * 3.5);
+        chassisCtx.lineTo(wx - Math.cos(ang) * 3.5, wy - Math.sin(ang) * 3.5);
         chassisCtx.stroke();
       }
 
-      // Single Cozmo-Style Lift Arm + Servo Arc Indicator
-      const pivotX = 4, pivotY = -23;
-      const armAngle = 0.36 - chassis.armPos * 1.44;
-      const armLen = 36;
+      // Single Cozmo-Style Lift Arm driven by FIXED servo degree (10°..170°)
+      const armNorm = Math.max(0, Math.min(1, (chassis.displayDeg - 10) / 160));
+      const pivotX = 4, pivotY = -21;
+      const armAngle = 0.36 - armNorm * 1.44;
+      const armLen = 34;
       const tipX = pivotX + Math.cos(armAngle) * armLen;
       const tipY = pivotY + Math.sin(armAngle) * armLen;
 
-      // Subtle servo sweep arc
       chassisCtx.strokeStyle = "rgba(0, 240, 255, 0.22)";
       chassisCtx.lineWidth = 1.2;
-      chassisCtx.beginPath();
-      chassisCtx.arc(pivotX, pivotY, 15, armAngle, 0.36);
-      chassisCtx.stroke();
+      chassisCtx.beginPath(); chassisCtx.arc(pivotX, pivotY, 14, armAngle, 0.36); chassisCtx.stroke();
 
       chassisCtx.strokeStyle = eyeColor;
-      chassisCtx.shadowColor = eyeColor;
-      chassisCtx.shadowBlur = 6;
-      chassisCtx.lineWidth = 3;
+      chassisCtx.lineWidth = 2.8;
       chassisCtx.lineCap = "round";
       chassisCtx.beginPath(); chassisCtx.moveTo(pivotX, pivotY); chassisCtx.lineTo(tipX, tipY); chassisCtx.stroke();
 
-      chassisCtx.lineWidth = 1.8;
-      chassisCtx.beginPath(); chassisCtx.moveTo(pivotX + 2, pivotY + 6); chassisCtx.lineTo(tipX + 2, tipY + 6); chassisCtx.stroke();
-
-      chassisCtx.lineWidth = 3.2;
-      chassisCtx.beginPath(); chassisCtx.moveTo(tipX, tipY - 2); chassisCtx.lineTo(tipX + 3, tipY + 12); chassisCtx.lineTo(tipX + 10, tipY + 12); chassisCtx.stroke();
-      chassisCtx.shadowBlur = 0;
+      chassisCtx.lineWidth = 2.8;
+      chassisCtx.beginPath(); chassisCtx.moveTo(tipX, tipY - 2); chassisCtx.lineTo(tipX + 2.5, tipY + 10); chassisCtx.lineTo(tipX + 9, tipY + 10); chassisCtx.stroke();
 
       chassisCtx.fillStyle = "#fff";
-      chassisCtx.beginPath(); chassisCtx.arc(pivotX, pivotY, 3.2, 0, Math.PI * 2); chassisCtx.fill();
+      chassisCtx.beginPath(); chassisCtx.arc(pivotX, pivotY, 3, 0, Math.PI * 2); chassisCtx.fill();
       chassisCtx.restore();
 
-      // --- Right Side Telemetry Readout (Drive + Servo Degrees!) ---
-      const tx = Math.round(w * 0.54);
+      // --- Right Side Telemetry Readout (Drive + Fixed Servo Degrees) ---
+      const tx = Math.round(w * 0.55);
       chassisCtx.fillStyle = eyeColor;
-      chassisCtx.font = "700 11px system-ui, sans-serif";
-      chassisCtx.fillText(chassis.driveLabel, tx, 20);
+      chassisCtx.font = "700 10.5px system-ui, sans-serif";
+      chassisCtx.fillText(chassis.driveLabel, tx, 18);
 
       chassisCtx.fillStyle = "rgba(255,255,255,0.62)";
-      chassisCtx.font = "600 9.5px system-ui, sans-serif";
-      chassisCtx.fillText("TIRES", tx, 36);
+      chassisCtx.font = "600 9px system-ui, sans-serif";
+      chassisCtx.fillText("TIRES", tx, 33);
 
-      const barX = tx + 42, barW = Math.max(24, w - barX - 12);
+      const barX = tx + 38, barW = Math.max(20, w - barX - 10);
       chassisCtx.fillStyle = "rgba(255,255,255,0.12)";
-      drawRoundedRect(chassisCtx, barX, 29, barW, 7, 3.5);
+      drawRoundedRect(chassisCtx, barX, 26, barW, 6.5, 3);
       chassisCtx.fill();
 
       const midX = barX + barW / 2;
@@ -1776,30 +1871,27 @@
       if (Math.abs(mag) > 0.02) {
         chassisCtx.fillStyle = spd < -0.05 ? "#ff6b6b" : eyeColor;
         const bw = Math.max(2, (barW / 2) * Math.abs(mag));
-        drawRoundedRect(chassisCtx, mag >= 0 ? midX : midX - bw, 29, bw, 7, 3.5);
+        drawRoundedRect(chassisCtx, mag >= 0 ? midX : midX - bw, 26, bw, 6.5, 3);
         chassisCtx.fill();
       }
 
-      // Servo Degrees (0° to 180°)
-      const servoDeg = Math.round(Math.max(0, Math.min(1, chassis.armPos)) * 180);
-      const armDir = chassis.armVel > 0.01 ? "↑" : chassis.armVel < -0.01 ? "↓" : "";
       chassisCtx.fillStyle = "rgba(255,255,255,0.68)";
-      chassisCtx.fillText(`SERVO`, tx, 54);
+      chassisCtx.fillText("SERVO", tx, 50);
       chassisCtx.fillStyle = eyeColor;
-      chassisCtx.font = "700 10.5px system-ui, sans-serif";
-      chassisCtx.fillText(`${servoDeg}° ${armDir}`, tx + 42, 54);
+      chassisCtx.font = "700 10px system-ui, sans-serif";
+      chassisCtx.fillText(`${chassis.servoDeg}°`, tx + 38, 50);
 
       chassisCtx.fillStyle = "rgba(255,255,255,0.12)";
-      drawRoundedRect(chassisCtx, barX, 59, barW, 6, 3);
+      drawRoundedRect(chassisCtx, barX, 54, barW, 5.5, 2.5);
       chassisCtx.fill();
 
       chassisCtx.fillStyle = eyeColor;
-      drawRoundedRect(chassisCtx, barX, 59, Math.max(4, barW * (servoDeg / 180)), 6, 3);
+      drawRoundedRect(chassisCtx, barX, 54, Math.max(4, barW * (chassis.servoDeg / 180)), 5.5, 2.5);
       chassisCtx.fill();
 
       chassisCtx.fillStyle = "rgba(210, 245, 255, 0.72)";
-      chassisCtx.font = "600 9.5px system-ui, sans-serif";
-      chassisCtx.fillText(`MOOD: ${emotion.toUpperCase()}`, tx, 81);
+      chassisCtx.font = "600 9px system-ui, sans-serif";
+      chassisCtx.fillText(`MOOD: ${emotion.toUpperCase()}`, tx, 74);
     }
 
     function showVoiceBar(durationMs = 2800) {
@@ -1847,13 +1939,6 @@
         targetLookX = 0; targetLookY = 0;
       }
 
-      const codes = {
-        idle: "I", listening: "L", thinking: "L", happy: "H", excited: "H", playful: "H",
-        love: "H", curious: "O", sad: "S", angry: "A", surprised: "O", scared: "S",
-        confused: "O", dizzy: "O", cool: "I", sleepy: "I"
-      };
-      sendToArduino(codes[name] || "I");
-
       const delay = autoReturnMs !== null
         ? autoReturnMs
         : (name !== "idle" && name !== "listening" && name !== "thinking" ? getRandomIdleDelay() : 0);
@@ -1861,44 +1946,16 @@
       scheduleIdleReturn(delay);
     }
 
-    // Autonomous Lively Idle Behavior (Silent visual emotions — NEVER plays random sounds!)
-    const IDLE_AUTONOMOUS_MOODS = [
-      { mood: "curious", dur: 2500 },
-      { mood: "playful", dur: 2200 },
-      { mood: "happy", dur: 2600 },
-      { mood: "surprised", dur: 1700 },
-      { mood: "scared", dur: 1700 },
-      { mood: "dizzy", dur: 2100 },
-      { mood: "confused", dur: 2300 },
-      { mood: "cool", dur: 2400 },
-      { mood: "sleepy", dur: 3000 }
-    ];
-
+    // Subtle eye-look glances in idle (NO emotion/servo changes!)
     setInterval(() => {
       if (emotion === "idle" || emotion === "listening" || emotion === "curious") {
-        targetLookX = (Math.random() - 0.5) * 56;
-        targetLookY = (Math.random() - 0.5) * 28;
+        targetLookX = (Math.random() - 0.5) * 52;
+        targetLookY = (Math.random() - 0.5) * 24;
       } else if (emotion === "thinking") {
         targetLookX = (Math.random() > 0.5 ? 1 : -1) * (18 + Math.random() * 18);
         targetLookY = -22 - Math.random() * 10;
       }
-    }, 1850);
-
-    function scheduleAutonomousMood() {
-      const nextMs = 5500 + Math.floor(Math.random() * 5500);
-      setTimeout(() => {
-        if (
-          emotion === "idle" &&
-          !isThinking && !isRobotSpeaking && !isAnswerOpen() &&
-          !isTimerActive() && !rpsState.active && !crackActive && !isBlackjackOpen()
-        ) {
-          const pick = IDLE_AUTONOMOUS_MOODS[Math.floor(Math.random() * IDLE_AUTONOMOUS_MOODS.length)];
-          setEmotion(pick.mood, pick.dur, true);
-        }
-        scheduleAutonomousMood();
-      }, nextMs);
-    }
-    scheduleAutonomousMood();
+    }, 2000);
 
     function drawHeart(c, x, y, size) {
       c.beginPath();
@@ -1914,9 +1971,9 @@
     function drawEye(x, y, rawW, rawH, r, tilt, topCut, topSlope, botCurve, eyeColor, isLeft, now) {
       const w = Math.max(8, rawW);
       const h = Math.max(6, rawH);
-      const pad = 90;
-      const bw = Math.ceil(Math.max(40, w + pad * 2));
-      const bh = Math.ceil(Math.max(40, h + pad * 2));
+      const pad = 64;
+      const bw = Math.ceil(Math.max(36, w + pad * 2));
+      const bh = Math.ceil(Math.max(36, h + pad * 2));
       if (eyeBuf.width !== bw || eyeBuf.height !== bh) {
         eyeBuf.width = bw;
         eyeBuf.height = bh;
@@ -2019,7 +2076,7 @@
       ctx.translate(x, y);
       ctx.rotate(tilt);
       ctx.shadowColor = eyeColor;
-      ctx.shadowBlur = emotion === "sleepy" ? 14 : 28;
+      ctx.shadowBlur = emotion === "sleepy" ? 10 : 18;
       ctx.drawImage(eyeBuf, -bw / 2, -bh / 2);
       ctx.restore();
     }
@@ -2036,7 +2093,7 @@
         const halfW = 28, leftX = -halfW, rightX = halfW;
         const rawZip = Math.max(0, Math.min(1, (elapsed - 160) / 760));
         const tZip = rawZip < 0.5 ? 4 * rawZip * rawZip * rawZip : 1 - Math.pow(-2 * rawZip + 2, 3) / 2;
-        const vanishT = Math.max(0, Math.min(1, (elapsed - 1650) / (ZIP_TOTAL_MS - 1650)));
+        const vanishT = Math.max(0, Math.min(1, (elapsed - 1550) / (ZIP_TOTAL_MS - 1550)));
         const easeVanish = vanishT * vanishT * (3 - 2 * vanishT);
         const scaleX = 1 - easeVanish;
         const fadeAlpha = 1 - Math.pow(vanishT, 1.4);
@@ -2047,7 +2104,7 @@
         ctx.scale(Math.max(0.02, scaleX), Math.max(0.05, 1 - easeVanish * 0.45));
         ctx.globalAlpha = fadeAlpha;
         ctx.strokeStyle = eyeColor; ctx.fillStyle = eyeColor;
-        ctx.shadowColor = eyeColor; ctx.shadowBlur = 14;
+        ctx.shadowColor = eyeColor; ctx.shadowBlur = 12;
         ctx.lineCap = "round"; ctx.lineJoin = "round";
 
         if (sliderX > leftX + 2) {
@@ -2073,10 +2130,7 @@
         ctx.translate(sliderX, 0);
         drawRoundedRect(ctx, -4.5, -4.5, 9, 9, 3);
         ctx.fill();
-        const swing = rawZip > 0 && rawZip < 1
-          ? -0.32 + Math.sin(elapsed * 0.04) * 0.1
-          : (rawZip >= 1 && elapsed < 1400 ? Math.sin((elapsed - 920) * 0.025) * 0.22 * Math.exp(-(elapsed - 920) * 0.004) : 0);
-        ctx.translate(0, 4); ctx.rotate(swing);
+        ctx.translate(0, 4);
         drawRoundedRect(ctx, -2.5, 1.5, 5, 8.5, 2.2);
         ctx.fill();
         ctx.restore();
@@ -2089,7 +2143,7 @@
       ctx.save();
       ctx.globalAlpha = mouthAlpha;
       ctx.strokeStyle = eyeColor; ctx.fillStyle = eyeColor;
-      ctx.shadowColor = eyeColor; ctx.shadowBlur = 14;
+      ctx.shadowColor = eyeColor; ctx.shadowBlur = 12;
       ctx.lineCap = "round"; ctx.lineJoin = "round";
 
       if (isRobotSpeaking) {
@@ -2135,10 +2189,10 @@
       ctx.restore();
     }
 
-    // --- Cute Robot Hand Drawn DIRECTLY Under the Face for RPS! ---
+    // --- Cute Robot Hand Drawn DIRECTLY Under the Face for RPS ---
     const rpsState = {
       active: false,
-      pose: "rock",        // "rock" | "paper" | "scissors"
+      pose: "rock",
       bounceStart: 0,
       timers: []
     };
@@ -2146,7 +2200,7 @@
     function drawCuteRobotHandUnderFace(eyeColor, now) {
       if (!rpsState.active) return;
 
-      const handY = 122; // Positioned directly under the eyes & mouth on the face!
+      const handY = 122;
       const bounceAge = now - rpsState.bounceStart;
       const bounceY = bounceAge < 480 ? -Math.sin((bounceAge / 480) * Math.PI) * 20 : Math.sin(now * 0.008) * 3;
       const tilt = bounceAge < 480 ? Math.sin((bounceAge / 480) * Math.PI) * 0.14 : 0;
@@ -2158,26 +2212,22 @@
       ctx.strokeStyle = eyeColor;
       ctx.fillStyle = "#081924";
       ctx.shadowColor = eyeColor;
-      ctx.shadowBlur = 18;
+      ctx.shadowBlur = 14;
       ctx.lineWidth = 3;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
 
-      // Cute wrist cuff
       drawRoundedRect(ctx, -18, 22, 36, 15, 7);
       ctx.fill(); ctx.stroke();
 
-      // Cute rounded paw-like robot palm
       drawRoundedRect(ctx, -24, -10, 48, 36, 16);
       ctx.fill(); ctx.stroke();
 
-      // Glowing power core dot on palm
       ctx.fillStyle = eyeColor;
       ctx.beginPath(); ctx.arc(0, 8, 5.5, 0, Math.PI * 2); ctx.fill();
 
       ctx.fillStyle = "#0d2636";
       if (rpsState.pose === "rock") {
-        // Closed cute knuckles + tucked thumb
         for (let i = 0; i < 4; i++) {
           drawRoundedRect(ctx, -21 + i * 11, -18, 9.5, 15, 4.5);
           ctx.fill(); ctx.stroke();
@@ -2185,7 +2235,6 @@
         drawRoundedRect(ctx, -28, -2, 18, 10, 5);
         ctx.fill(); ctx.stroke();
       } else if (rpsState.pose === "paper") {
-        // Open cute 4 fingers + thumb!
         const heights = [30, 36, 33, 27];
         for (let i = 0; i < 4; i++) {
           const fh = heights[i];
@@ -2199,7 +2248,6 @@
         ctx.fill(); ctx.stroke();
         ctx.restore();
       } else if (rpsState.pose === "scissors") {
-        // Cute V-sign index + middle fingers, curled ring + pinky + thumb
         ctx.save();
         ctx.translate(-10, -8);
         ctx.rotate(-0.22);
@@ -2234,8 +2282,6 @@
       if (emotion === "happy" || emotion === "excited" || emotion === "love" || emotion === "playful") {
         const alpha = emotion === "love" ? 0.55 : 0.36;
         ctx.fillStyle = `rgba(255, 80, 145, ${alpha})`;
-        ctx.shadowColor = "rgba(255, 80, 145, 0.7)";
-        ctx.shadowBlur = 16;
         for (const side of [-1, 1]) {
           ctx.beginPath(); ctx.ellipse(side * (gap + 42), 54, 21, 9.5, 0, 0, Math.PI * 2); ctx.fill();
         }
@@ -2243,8 +2289,6 @@
 
       if (emotion === "love") {
         ctx.fillStyle = "rgba(255, 95, 165, 0.85)";
-        ctx.shadowColor = "#ff4b9b";
-        ctx.shadowBlur = 10;
         for (let i = 0; i < 3; i++) {
           const t = ((now * 0.00055) + i * 0.33) % 1;
           const hx = (i - 1) * 110 + Math.sin(t * 6 + i) * 12;
@@ -2259,10 +2303,7 @@
       if (emotion === "sad") {
         const t = (now * 0.0012) % 1;
         const dropY = 48 + t * 52;
-        const dropA = Math.sin(t * Math.PI);
-        ctx.fillStyle = `rgba(120, 220, 255, ${dropA * 0.85})`;
-        ctx.shadowColor = "#38b6ff";
-        ctx.shadowBlur = 12;
+        ctx.fillStyle = `rgba(120, 220, 255, ${Math.sin(t * Math.PI) * 0.85})`;
         ctx.beginPath(); ctx.arc(gap + 38, dropY, 7, 0, Math.PI); ctx.lineTo(gap + 38, dropY - 12); ctx.closePath(); ctx.fill();
       }
 
@@ -2270,7 +2311,6 @@
         for (let i = 0; i < 3; i++) {
           const pulse = 0.35 + 0.65 * Math.max(0, Math.sin(now * 0.008 - i * 1.1));
           ctx.fillStyle = `rgba(120, 245, 255, ${pulse})`;
-          ctx.shadowColor = eyeColor; ctx.shadowBlur = 12;
           ctx.beginPath(); ctx.arc(gap + 65 + i * 16, -68 - i * 8, 4.5, 0, Math.PI * 2); ctx.fill();
         }
       }
@@ -2288,7 +2328,6 @@
       if (emotion === "confused" || emotion === "curious") {
         ctx.font = "800 32px system-ui, sans-serif";
         ctx.fillStyle = "rgba(0, 240, 255, 0.85)";
-        ctx.shadowColor = "#00f0ff"; ctx.shadowBlur = 14;
         ctx.fillText(emotion === "curious" ? "!" : "?", gap + 74, -58 + Math.sin(now * 0.006) * 5);
       }
 
@@ -2299,17 +2338,17 @@
 
     function loop(now) {
       try {
-        const curW = window.innerWidth || document.documentElement.clientWidth || viewW;
-        const curH = window.innerHeight || document.documentElement.clientHeight || viewH;
-        if (curW > 20 && curH > 20 && (Math.abs(curW - viewW) > 2 || Math.abs(curH - viewH) > 2)) {
+        const curW = stageEl.clientWidth || viewW;
+        const curH = stageEl.clientHeight || viewH;
+        if (curW > 40 && curH > 40 && (Math.abs(curW - viewW) > 2 || Math.abs(curH - viewH) > 2)) {
           resize();
         }
 
         const target = presets[emotion] || presets.idle;
         micLevel *= 0.92;
         const boost = emotion === "listening" ? micLevel * 24 : 0;
-        const breathe = Math.sin(now * (emotion === "sleepy" ? 0.0018 : 0.0032)) * 3.5;
-        const idleSway = emotion === "idle" ? Math.sin(now * 0.0013) * 0.032 : 0;
+        const breathe = Math.sin(now * (emotion === "sleepy" ? 0.0018 : 0.0032)) * 3.2;
+        const idleSway = emotion === "idle" ? Math.sin(now * 0.0013) * 0.03 : 0;
 
         let s;
         s = stepSpring(spring.w, spring.vw, target.w + boost + breathe); spring.w = s.val; spring.vw = s.vel;
@@ -2329,67 +2368,69 @@
         spring.cb += (target.color[2] - spring.cb) * 0.12;
         const eyeColor = `rgb(${Math.round(spring.cr)},${Math.round(spring.cg)},${Math.round(spring.cb)})`;
 
-        const hop = emotion === "excited"
-          ? Math.abs(Math.sin(now * 0.015)) * -15
-          : (emotion === "happy" || emotion === "playful")
-            ? Math.abs(Math.sin(now * 0.011)) * -8
-            : 0;
-        const shake = emotion === "angry"
-          ? Math.sin(now * 0.065) * 4.5
-          : emotion === "scared"
-            ? Math.sin(now * 0.09) * 5.5
-            : emotion === "sad"
-              ? Math.sin(now * 0.035) * 1.2
+        if (!isBlackjackOpen()) {
+          const hop = emotion === "excited"
+            ? Math.abs(Math.sin(now * 0.015)) * -14
+            : (emotion === "happy" || emotion === "playful")
+              ? Math.abs(Math.sin(now * 0.011)) * -8
               : 0;
+          const shake = emotion === "angry"
+            ? Math.sin(now * 0.065) * 4.5
+            : emotion === "scared"
+              ? Math.sin(now * 0.09) * 5.5
+              : emotion === "sad"
+                ? Math.sin(now * 0.035) * 1.2
+                : 0;
 
-        lookX += (targetLookX - lookX) * 0.14;
-        lookY += (targetLookY - lookY) * 0.14;
+          lookX += (targetLookX - lookX) * 0.14;
+          lookY += (targetLookY - lookY) * 0.14;
 
-        if (emotion === "listening") {
+          if (now > nextBlink) {
+            const el = now - nextBlink;
+            const dur = emotion === "sleepy" ? 260 : 145;
+            if (el < dur) {
+              blinkScale = Math.max(0.06, 1 - Math.sin((el / dur) * Math.PI) * 0.94);
+            } else {
+              blinkScale = 1;
+              nextBlink = now + (Math.random() < 0.22 ? 220 : 2100 + Math.random() * 3200);
+            }
+          }
+
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, viewW, viewH);
+
+          const faceScale = Math.max(0.28, Math.min(1, viewW / 440, viewH / (rpsState.active ? 385 : 325)));
+          const cx = viewW / 2 + lookX * faceScale + shake;
+          const cy = viewH * (rpsState.active ? 0.34 : 0.42) + lookY * faceScale + hop * faceScale;
+          const gap = 152;
+
+          const turn = lookX / 90;
+          const pScaleL = 1 + turn * 0.06;
+          const pScaleR = 1 - turn * 0.06;
+
+          const cosT = Math.cos(spring.headTilt), sinT = Math.sin(spring.headTilt);
+          const lx = cx - gap * faceScale * cosT, ly = cy - gap * faceScale * sinT;
+          const rx = cx + gap * faceScale * cosT, ry = cy + gap * faceScale * sinT;
+
+          const bScaleL = (emotion === "happy" || emotion === "excited" || emotion === "love") ? 1 : blinkScale;
+          const bScaleR = (emotion === "happy" || emotion === "excited" || emotion === "love" || emotion === "playful") ? 1 : blinkScale;
+          const wBlinkL = (1 - bScaleL) * 16;
+          const wBlinkR = (1 - bScaleR) * 16;
+
+          drawEye(lx, ly, ((spring.w * spring.asymL * pScaleL) + wBlinkL) * faceScale, (spring.h * spring.asymL * bScaleL) * faceScale, spring.r * faceScale, spring.headTilt - spring.tilt, spring.topCut, spring.topSlope, spring.botCurveL, eyeColor, true, now);
+          drawEye(rx, ry, ((spring.w * spring.asymR * pScaleR) + wBlinkR) * faceScale, (spring.h * spring.asymR * bScaleR) * faceScale, spring.r * faceScale, spring.headTilt + spring.tilt, spring.topCut, spring.topSlope, spring.botCurveR, eyeColor, false, now);
+
+          drawOverlays(cx, cy, gap, eyeColor, faceScale, now);
+        }
+
+        if (emotion === "listening" || isBlackjackOpen()) {
           vbars.forEach((b, i) => {
-            b.style.height = Math.min(34, Math.max(6, 7 + micLevel * 22 * (1 - Math.abs(i - 3) * 0.18) + (Math.sin(now * 0.016 + i * 1.2) * 0.5 + 0.5) * 6)) + "px";
+            b.style.height = Math.min(30, Math.max(5, 6 + micLevel * 20 * (1 - Math.abs(i - 3) * 0.18) + (Math.sin(now * 0.016 + i * 1.2) * 0.5 + 0.5) * 5)) + "px";
           });
         }
 
-        if (now > nextBlink) {
-          const el = now - nextBlink;
-          const dur = emotion === "sleepy" ? 260 : 145;
-          if (el < dur) {
-            blinkScale = Math.max(0.06, 1 - Math.sin((el / dur) * Math.PI) * 0.94);
-          } else {
-            blinkScale = 1;
-            nextBlink = now + (Math.random() < 0.22 ? 220 : 2100 + Math.random() * 3200);
-          }
-        }
-
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, viewW, viewH);
-
-        // Shift slightly upward during RPS so the hand under the face has generous space above the chassis HUD
-        const faceScale = Math.max(0.35, Math.min(1, viewW / 460, viewH / (rpsState.active ? 385 : 335)));
-        const cx = viewW / 2 + lookX * faceScale + shake;
-        const cy = viewH * (rpsState.active ? 0.34 : 0.42) + lookY * faceScale + hop * faceScale;
-        const gap = 152;
-
-        const turn = lookX / 90;
-        const pScaleL = 1 + turn * 0.06;
-        const pScaleR = 1 - turn * 0.06;
-
-        const cosT = Math.cos(spring.headTilt), sinT = Math.sin(spring.headTilt);
-        const lx = cx - gap * faceScale * cosT, ly = cy - gap * faceScale * sinT;
-        const rx = cx + gap * faceScale * cosT, ry = cy + gap * faceScale * sinT;
-
-        const bScaleL = (emotion === "happy" || emotion === "excited" || emotion === "love") ? 1 : blinkScale;
-        const bScaleR = (emotion === "happy" || emotion === "excited" || emotion === "love" || emotion === "playful") ? 1 : blinkScale;
-        const wBlinkL = (1 - bScaleL) * 16;
-        const wBlinkR = (1 - bScaleR) * 16;
-
-        drawEye(lx, ly, ((spring.w * spring.asymL * pScaleL) + wBlinkL) * faceScale, (spring.h * spring.asymL * bScaleL) * faceScale, spring.r * faceScale, spring.headTilt - spring.tilt, spring.topCut, spring.topSlope, spring.botCurveL, eyeColor, true, now);
-        drawEye(rx, ry, ((spring.w * spring.asymR * pScaleR) + wBlinkR) * faceScale, (spring.h * spring.asymR * bScaleR) * faceScale, spring.r * faceScale, spring.headTilt + spring.tilt, spring.topCut, spring.topSlope, spring.botCurveR, eyeColor, false, now);
-
-        drawOverlays(cx, cy, gap, eyeColor, faceScale, now);
         updateChassisMotion(now);
-        drawChassisWindow(eyeColor);
+        if (!isBlackjackOpen()) drawChassisWindow(eyeColor);
         drawCracks(now);
       } catch (err) {
         console.error("Render error recovered:", err);
@@ -2398,17 +2439,27 @@
     }
     requestAnimationFrame(loop);
 
-    // --- Camera Vision (Close Punch, Finger Gun + Fire, Friendly vs Disrespectful Gestures, RPS) ---
+    // --- Optimized Hidden Camera Vision (Better Angle Math, RPS Protected from Punch/Gun) ---
     let camActive = false, camStream = null, handLandmarker = null, visionLoading = false;
     let lastVideoTime = -1, lastProcessTime = 0;
-    let lastRpsSeen = null, lastRpsSeenAt = 0;
+    let rpsVoteBuf = []; // Multi-frame smoothing for RPS accuracy
     let lastWaveTriggerAt = 0, lastPunchAt = 0, lastRudeAt = 0, lastFriendlyAt = 0, lastGunAt = 0;
     let rudeCandidate = null, rudeStreak = 0;
-    const handHistory = []; // { t, size, x, y, hammerRatio, gesture }
+    const handHistory = [];
     const GESTURE_EMOJI = { rock: "✊", paper: "✋", scissors: "✌️" };
 
     function dist2D(a, b) {
       return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    // Joint angle in degrees at vertex b (a -> b -> c). Straight finger ~160-180°, bent < 115°.
+    function jointAngleDeg(a, b, c) {
+      const v1x = a.x - b.x, v1y = a.y - b.y;
+      const v2x = c.x - b.x, v2y = c.y - b.y;
+      const mag = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y);
+      if (mag < 1e-6) return 0;
+      const cosA = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / mag));
+      return (Math.acos(cosA) * 180) / Math.PI;
     }
 
     function classifyHandLandmarks(lm) {
@@ -2416,50 +2467,51 @@
       const midMcp = lm[9];
       const palmSize = Math.max(0.02, dist2D(wrist, midMcp));
 
-      const isExtended = (tip, pip, mcp) =>
-        dist2D(wrist, lm[tip]) > dist2D(wrist, lm[pip]) * 1.12 &&
-        dist2D(wrist, lm[tip]) > dist2D(wrist, lm[mcp]) * 1.26;
+      const isExtended = (tip, dip, pip, mcp) => {
+        const straightPip = jointAngleDeg(lm[mcp], lm[pip], lm[dip]) > 134;
+        const farFromWrist = dist2D(wrist, lm[tip]) > dist2D(wrist, lm[pip]) * 1.07;
+        return straightPip && farFromWrist;
+      };
 
-      const isCurled = (tip, pip) =>
-        dist2D(wrist, lm[tip]) < dist2D(wrist, lm[pip]) * 1.06;
+      const isCurled = (tip, dip, pip, mcp) => {
+        const bent = jointAngleDeg(lm[mcp], lm[pip], lm[dip]) < 120;
+        const closeToPalm = dist2D(wrist, lm[tip]) < dist2D(wrist, lm[pip]) * 1.08;
+        return bent || closeToPalm;
+      };
 
-      const idxExt = isExtended(8, 6, 5);
-      const midExt = isExtended(12, 10, 9);
-      const rngExt = isExtended(16, 14, 13);
-      const pnkExt = isExtended(20, 18, 17);
+      const idxExt = isExtended(8, 7, 6, 5);
+      const midExt = isExtended(12, 11, 10, 9);
+      const rngExt = isExtended(16, 15, 14, 13);
+      const pnkExt = isExtended(20, 19, 18, 17);
       const extCount = [idxExt, midExt, rngExt, pnkExt].filter(Boolean).length;
+
+      const idxCurled = isCurled(8, 7, 6, 5);
+      const midCurled = isCurled(12, 11, 10, 9);
+      const rngCurled = isCurled(16, 15, 14, 13);
+      const pnkCurled = isCurled(20, 19, 18, 17);
 
       const thumbToIndexBase = dist2D(lm[4], lm[5]);
       const hammerRatio = thumbToIndexBase / palmSize;
-      const thumbCurled = dist2D(lm[4], lm[9]) < palmSize * 0.92 || dist2D(lm[4], lm[5]) < palmSize * 0.62;
+      const thumbCurled = dist2D(lm[4], lm[9]) < palmSize * 0.92 || thumbToIndexBase < palmSize * 0.62;
 
-      // 1) Friendly Thumbs Up (👍): 4 fingers curled, thumb pointing clearly UP above thumb MCP & wrist
       const thumbsUp =
         extCount === 0 &&
-        lm[4].y < lm[3].y &&
-        lm[3].y < lm[2].y &&
+        lm[4].y < lm[3].y && lm[3].y < lm[2].y &&
         lm[4].y < wrist.y - palmSize * 0.25 &&
         thumbToIndexBase > palmSize * 0.45;
 
-      // 2) Disrespectful Thumbs Down (👎): 4 fingers curled, thumb pointing sharply DOWN
       const thumbsDown =
         extCount === 0 &&
-        lm[4].y > lm[3].y + 0.01 &&
-        lm[3].y > lm[2].y &&
-        lm[4].y > wrist.y + palmSize * 0.48 &&
+        lm[4].y > lm[3].y + 0.012 && lm[3].y > lm[2].y &&
+        lm[4].y > wrist.y + palmSize * 0.5 &&
         thumbToIndexBase > palmSize * 0.5;
 
-      // 3) Disrespectful Middle Finger (🖕): ONLY middle dramatically extended, index/ring/pinky tightly curled
       const middleFinger =
-        midExt &&
-        isCurled(8, 6) && isCurled(16, 14) && isCurled(20, 18) &&
+        midExt && idxCurled && rngCurled && pnkCurled &&
         dist2D(wrist, lm[12]) > dist2D(wrist, lm[10]) * 1.24 &&
         dist2D(wrist, lm[12]) > dist2D(wrist, lm[8]) * 1.35;
 
-      // 4) Finger Gun (👉 / 🔫): Index extended, middle/ring/pinky curled
-      const fingerGun = idxExt && isCurled(12, 10) && isCurled(16, 14) && isCurled(20, 18);
-
-      // 5) Closed Fist (✊): All 4 fingers + thumb curled
+      const fingerGun = idxExt && midCurled && rngCurled && pnkCurled;
       const closedFist = extCount === 0 && !thumbsUp && !thumbsDown && thumbCurled;
 
       let gesture = "unknown";
@@ -2467,28 +2519,23 @@
       else if (thumbsUp) gesture = "thumbs_up";
       else if (thumbsDown) gesture = "thumbs_down";
       else if (fingerGun) gesture = "gun";
-      else if (idxExt && midExt && !rngExt && !pnkExt) gesture = "scissors";
-      else if (extCount >= 4) gesture = "paper";
+      else if (idxExt && midExt && rngCurled && pnkCurled) gesture = "scissors";
+      else if (extCount >= 3 && idxExt && midExt && rngExt) gesture = "paper";
       else if (closedFist || extCount === 0) gesture = "rock";
 
       return { gesture, closedFist, palmSize, hammerRatio, cx: midMcp.x, cy: midMcp.y };
     }
 
-    function drawMiniHandSkeleton(lm, gesture) {
-      const w = camOverlay.width = camOverlay.clientWidth || 136;
-      const h = camOverlay.height = camOverlay.clientHeight || 98;
-      camOverlayCtx.clearRect(0, 0, w, h);
-      if (!lm) return;
-
-      const isBad = gesture === "middle_finger" || gesture === "thumbs_down";
-      camOverlayCtx.fillStyle = isBad ? "#ff4d4d" : gesture === "gun" ? "#ffb703" : gesture === "rock" ? "#ffd166" : "#00f0ff";
-      for (const p of lm) {
-        const x = (1 - p.x) * w;
-        const y = p.y * h;
-        camOverlayCtx.beginPath();
-        camOverlayCtx.arc(x, y, 2.2, 0, Math.PI * 2);
-        camOverlayCtx.fill();
+    function getSmoothedRpsGesture(now) {
+      const recent = rpsVoteBuf.filter(v => now - v.t < 950).map(v => v.g);
+      if (!recent.length) return null;
+      const counts = { rock: 0, paper: 0, scissors: 0 };
+      recent.forEach(g => { if (counts[g] !== undefined) counts[g]++; });
+      let best = null, bestN = 0;
+      for (const k of ["rock", "paper", "scissors"]) {
+        if (counts[k] > bestN) { best = k; bestN = counts[k]; }
       }
+      return best;
     }
 
     function startRpsGame() {
@@ -2501,6 +2548,8 @@
       rpsState.active = true;
       rpsState.pose = "rock";
       rpsState.bounceStart = performance.now();
+      rpsVoteBuf = [];
+      activeBullets = [];
 
       clearTimeout(emotionResetTimer);
       if (!camActive) startCamera(true).catch(() => {});
@@ -2508,11 +2557,10 @@
       rpsStatusPill.textContent = "ROCK... PAPER... SCISSORS!";
       rpsStatusPill.classList.add("active");
 
-      // Show hand cycling through Rock -> Paper -> Scissors under the face!
       const beats = [
-        { label: "✊ ROCK...", pose: "rock", delay: 0, freq: 520 },
-        { label: "✋ PAPER...", pose: "paper", delay: 750, freq: 620 },
-        { label: "✌️ SCISSORS...", pose: "scissors", delay: 1500, freq: 740 }
+        { label: "✊ ROCK...", pose: "rock", deg: 40, delay: 0, freq: 520 },
+        { label: "✋ PAPER...", pose: "paper", deg: 100, delay: 750, freq: 620 },
+        { label: "✌️ SCISSORS...", pose: "scissors", deg: 155, delay: 1500, freq: 740 }
       ];
 
       beats.forEach((b) => {
@@ -2525,12 +2573,7 @@
           playTone(b.freq, b.freq * 1.18, 0.11, "triangle", 0, 0.14);
           if (ttsEnabled) speakSpeech(b.pose);
 
-          const beatStart = performance.now();
-          setChassisOverride(600, (now) => {
-            const p = (now - beatStart) / 600;
-            const arm = p < 0.5 ? 0.88 : 0.14;
-            return { l: p < 0.5 ? 0.35 : -0.35, r: p < 0.5 ? 0.35 : -0.35, arm, label: "RPS!" };
-          });
+          setChassisOverride(650, () => ({ l: 0.25, r: -0.25, deg: b.deg, label: "RPS!" }));
         }, b.delay);
         rpsState.timers.push(t);
       });
@@ -2539,48 +2582,55 @@
         if (!rpsState.active) return;
         const choices = ["rock", "paper", "scissors"];
         const bot = choices[Math.floor(Math.random() * 3)];
-        const now = performance.now();
-        const user = (now - lastRpsSeenAt < 800) ? lastRpsSeen : null;
+        const botDeg = bot === "rock" ? 40 : bot === "paper" ? 105 : 160;
 
         rpsState.pose = bot;
-        rpsState.bounceStart = now;
-
+        rpsState.bounceStart = performance.now();
         playTone(880, 1320, 0.14, "sine", 0, 0.16);
+        rpsStatusPill.textContent = `SHOOT! ${GESTURE_EMOJI[bot]}`;
+        setChassisOverride(900, () => ({ l: 0, r: 0, deg: botDeg, label: bot.toUpperCase() }));
 
-        if (!user) {
-          rpsStatusPill.textContent = `SHOOT! Tarsier: ${GESTURE_EMOJI[bot]} (Couldn't see your hand)`;
-          setEmotion("confused", 3200);
-          if (ttsEnabled) speakReply(`I picked ${bot}, but I could not see your hand!`);
-        } else {
-          let outcome = "TIE";
-          if (user === bot) outcome = "TIE";
-          else if (
-            (bot === "rock" && user === "scissors") ||
-            (bot === "paper" && user === "rock") ||
-            (bot === "scissors" && user === "paper")
-          ) outcome = "BOT";
-          else outcome = "USER";
+        // Wait 260ms right after SHOOT! so human finishes forming their sign cleanly
+        const settleTimer = setTimeout(() => {
+          if (!rpsState.active) return;
+          const user = getSmoothedRpsGesture(performance.now());
 
-          if (outcome === "BOT") {
-            rpsStatusPill.textContent = `You ${GESTURE_EMOJI[user]} vs ${GESTURE_EMOJI[bot]} Tarsier · 🎉 Tarsier Wins!`;
-            setEmotion("excited", 3600);
-            if (ttsEnabled) speakReply(`${bot} beats ${user}! I win!`);
-          } else if (outcome === "USER") {
-            rpsStatusPill.textContent = `You ${GESTURE_EMOJI[user]} vs ${GESTURE_EMOJI[bot]} Tarsier · 🏆 You Win!`;
-            setEmotion("sad", 3600);
-            if (ttsEnabled) speakReply(`Aww, ${user} beats ${bot}. You win!`);
+          if (!user) {
+            rpsStatusPill.textContent = `Nori: ${GESTURE_EMOJI[bot]} (Show hand to camera!)`;
+            setEmotion("confused", 3000);
+            if (ttsEnabled) speakReply(`I picked ${bot}, but I could not see your hand!`);
           } else {
-            rpsStatusPill.textContent = `You ${GESTURE_EMOJI[user]} vs ${GESTURE_EMOJI[bot]} Tarsier · 🤝 Tie!`;
-            setEmotion("surprised", 3200);
-            if (ttsEnabled) speakReply(`We both picked ${bot}! It is a tie!`);
-          }
-        }
+            let outcome = "TIE";
+            if (user === bot) outcome = "TIE";
+            else if (
+              (bot === "rock" && user === "scissors") ||
+              (bot === "paper" && user === "rock") ||
+              (bot === "scissors" && user === "paper")
+            ) outcome = "BOT";
+            else outcome = "USER";
 
-        const endTimer = setTimeout(() => {
-          rpsState.active = false;
-          rpsStatusPill.classList.remove("active");
-        }, 3600);
-        rpsState.timers.push(endTimer);
+            if (outcome === "BOT") {
+              rpsStatusPill.textContent = `You ${GESTURE_EMOJI[user]} vs ${GESTURE_EMOJI[bot]} Nori · 🎉 Nori Wins!`;
+              setEmotion("excited", 3500);
+              if (ttsEnabled) speakReply(`${bot} beats ${user}! I win!`);
+            } else if (outcome === "USER") {
+              rpsStatusPill.textContent = `You ${GESTURE_EMOJI[user]} vs ${GESTURE_EMOJI[bot]} Nori · 🏆 You Win!`;
+              setEmotion("sad", 3500);
+              if (ttsEnabled) speakReply(`Aww, ${user} beats ${bot}. You win!`);
+            } else {
+              rpsStatusPill.textContent = `You ${GESTURE_EMOJI[user]} vs ${GESTURE_EMOJI[bot]} Nori · 🤝 Tie!`;
+              setEmotion("surprised", 3000);
+              if (ttsEnabled) speakReply(`We both picked ${bot}! It is a tie!`);
+            }
+          }
+
+          const endTimer = setTimeout(() => {
+            rpsState.active = false;
+            rpsStatusPill.classList.remove("active");
+          }, 3400);
+          rpsState.timers.push(endTimer);
+        }, 260);
+        rpsState.timers.push(settleTimer);
       }, 2250);
       rpsState.timers.push(shootTimer);
     }
@@ -2588,7 +2638,6 @@
     async function ensureHandLandmarker() {
       if (handLandmarker || visionLoading) return handLandmarker;
       visionLoading = true;
-      camBadge.textContent = "⏳ Loading Vision...";
       try {
         const visionMod = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
         const { FilesetResolver, HandLandmarker } = visionMod;
@@ -2614,10 +2663,9 @@
             numHands: 1
           });
         }
-        camBadge.textContent = "👀 Watching";
+        statusEl.textContent = "Camera vision ready (hidden background mode)";
       } catch (err) {
         statusEl.textContent = "Hand vision failed to load: " + err.message;
-        camBadge.textContent = "⚠️ Vision Offline";
       } finally {
         visionLoading = false;
       }
@@ -2628,7 +2676,9 @@
       if (!camActive) return;
       requestAnimationFrame(processCameraFrame);
 
-      if (now - lastProcessTime < 40 || camVideo.readyState < 2) return;
+      // Mobile-optimized throttle: ~18 FPS during RPS, ~11 FPS normally
+      const intervalMs = rpsState.active ? 55 : 88;
+      if (now - lastProcessTime < intervalMs || camVideo.readyState < 2) return;
       lastProcessTime = now;
 
       if (handLandmarker && camVideo.currentTime !== lastVideoTime) {
@@ -2638,11 +2688,10 @@
 
         if (lm) {
           const { gesture, closedFist, palmSize, hammerRatio, cx, cy } = classifyHandLandmarks(lm);
-          drawMiniHandSkeleton(lm, gesture);
 
           if (gesture === "rock" || gesture === "paper" || gesture === "scissors") {
-            lastRpsSeen = gesture;
-            lastRpsSeenAt = now;
+            rpsVoteBuf.push({ t: now, g: gesture });
+            while (rpsVoteBuf.length > 8) rpsVoteBuf.shift();
           }
 
           handHistory.push({ t: now, size: palmSize, x: cx, y: cy, hammerRatio, gesture });
@@ -2653,105 +2702,91 @@
             targetLookY = (cy - 0.5) * 40;
           }
 
-          // 1) Strict Close-Fist Punch Detection (must be closed fist AND close to camera!)
-          const recentSizes = handHistory.filter(h => now - h.t < 420).map(h => h.size);
-          const minRecentSize = recentSizes.length ? Math.min(...recentSizes) : palmSize;
-          const isPunchClose =
-            closedFist &&
-            palmSize >= 0.24 &&
-            (palmSize - minRecentSize >= 0.045 || palmSize >= 0.30);
+          // STOP looking for punch & gunshot while Rock-Paper-Scissors is playing!
+          if (!rpsState.active) {
+            // 1) Close-Fist Punch Detection
+            const recentSizes = handHistory.filter(h => now - h.t < 420).map(h => h.size);
+            const minRecentSize = recentSizes.length ? Math.min(...recentSizes) : palmSize;
+            const isPunchClose =
+              closedFist &&
+              palmSize >= 0.25 &&
+              (palmSize - minRecentSize >= 0.05 || palmSize >= 0.31);
 
-          if (isPunchClose && now - lastPunchAt > 3600) {
-            lastPunchAt = now;
-            rudeStreak = 0;
-            camBadge.textContent = "💥 PUNCH!";
-            triggerPunch("close fist");
-            return;
-          }
-
-          // 2) Finger Gun Aim & Fire (drop thumb hammer OR upward recoil flick!)
-          if (gesture === "gun" && now - lastGunAt > 3400) {
-            const recentGun = handHistory.filter(h => h.gesture === "gun" && now - h.t < 380);
-            const maxHammer = recentGun.length ? Math.max(...recentGun.map(h => h.hammerRatio)) : hammerRatio;
-            const maxY = recentGun.length ? Math.max(...recentGun.map(h => h.y)) : cy;
-
-            const hammerDropped = maxHammer > 0.62 && hammerRatio < maxHammer - 0.16;
-            const gunFlicked = recentGun.length >= 2 && (maxY - cy) > 0.048;
-
-            if (hammerDropped || gunFlicked) {
-              lastGunAt = now;
-              camBadge.textContent = "🔫 BANG!";
-              triggerGunshot(cx, cy, "finger gun");
-              return;
-            } else {
-              camBadge.textContent = "🔫 Aim (Drop thumb!)";
-            }
-          }
-
-          // 3) Disrespectful Gestures (4-frame stability check so waves NEVER trigger falsely!)
-          if (gesture === "middle_finger" || gesture === "thumbs_down") {
-            if (rudeCandidate === gesture) rudeStreak++;
-            else { rudeCandidate = gesture; rudeStreak = 1; }
-
-            if (rudeStreak >= 4 && now - lastRudeAt > 4200) {
-              lastRudeAt = now;
+            if (isPunchClose && now - lastPunchAt > 3600) {
+              lastPunchAt = now;
               rudeStreak = 0;
-              const isMid = gesture === "middle_finger";
-              camBadge.textContent = isMid ? "🤬 RUDE!" : "👎 RUDE!";
-              heardText.textContent = isMid ? "😠 Hey! That's rude!" : "😠 Hey! No thumbs down!";
-              showVoiceBar(2600);
-              setEmotion("angry", 3600);
-              if (ttsEnabled) {
-                speakReply(isMid ? "Hey! That is very disrespectful!" : "Hey! Do not give me a thumbs down!");
-              }
-              statusEl.textContent = "Disrespectful gesture detected!";
+              triggerPunch("close fist");
               return;
             }
-          } else {
-            rudeCandidate = null;
-            rudeStreak = 0;
-          }
 
-          // 4) Friendly Thumbs Up 👍
-          if (gesture === "thumbs_up") {
-            camBadge.textContent = "👍 Friendly!";
-            if (!rpsState.active && !crackActive && now - lastFriendlyAt > 4500) {
-              lastFriendlyAt = now;
-              setEmotion("love", 2400);
-              if (ttsEnabled) speakReply("Aww, thank you!");
-            }
-            return;
-          }
+            // 2) Finger Gun Aim & Fire
+            if (gesture === "gun" && now - lastGunAt > 3400) {
+              const recentGun = handHistory.filter(h => h.gesture === "gun" && now - h.t < 400);
+              const maxHammer = recentGun.length ? Math.max(...recentGun.map(h => h.hammerRatio)) : hammerRatio;
+              const maxY = recentGun.length ? Math.max(...recentGun.map(h => h.y)) : cy;
 
-          // 5) Friendly Wave 👋 (Open palm swaying)
-          let isWaving = false;
-          if (gesture === "paper" && handHistory.length >= 4) {
-            const xs = handHistory.map(h => h.x);
-            if (Math.max(...xs) - Math.min(...xs) > 0.11) isWaving = true;
-          }
-          if (isWaving) {
-            camBadge.textContent = "👋 Wave!";
-            if (!rpsState.active && !crackActive && now - lastWaveTriggerAt > 5000) {
-              lastWaveTriggerAt = now;
-              setEmotion("happy", 2600);
-              setChassisOverride(1200, (t) => ({
-                l: Math.sin(t * 0.014) * 0.4,
-                r: -Math.sin(t * 0.014) * 0.4,
-                arm: 0.55 + Math.sin(t * 0.022) * 0.38,
-                label: "WAVE!"
-              }));
-              if (ttsEnabled) speakReply("Hi there!");
+              const hammerDropped = maxHammer > 0.60 && hammerRatio < maxHammer - 0.14;
+              const gunFlicked = recentGun.length >= 2 && (maxY - cy) > 0.042;
+
+              if (hammerDropped || gunFlicked) {
+                lastGunAt = now;
+                triggerGunshot(cx, cy, "finger gun");
+                return;
+              }
             }
-          } else if (gesture === "rock" || gesture === "paper" || gesture === "scissors") {
-            camBadge.textContent = `${GESTURE_EMOJI[gesture]} ${gesture.toUpperCase()}`;
-          } else if (gesture !== "gun" && gesture !== "middle_finger" && gesture !== "thumbs_down") {
-            camBadge.textContent = "✋ Hand";
+
+            // 3) Disrespectful Gestures (4-frame stability check)
+            if (gesture === "middle_finger" || gesture === "thumbs_down") {
+              if (rudeCandidate === gesture) rudeStreak++;
+              else { rudeCandidate = gesture; rudeStreak = 1; }
+
+              if (rudeStreak >= 4 && now - lastRudeAt > 4200) {
+                lastRudeAt = now;
+                rudeStreak = 0;
+                const isMid = gesture === "middle_finger";
+                heardText.textContent = isMid ? "😠 Hey! That's rude!" : "😠 Hey! No thumbs down!";
+                showVoiceBar(2600);
+                setEmotion("angry", 3600);
+                if (ttsEnabled) {
+                  speakReply(isMid ? "Hey! That is very disrespectful!" : "Hey! Do not give me a thumbs down!");
+                }
+                statusEl.textContent = "Disrespectful gesture detected!";
+                return;
+              }
+            } else {
+              rudeCandidate = null;
+              rudeStreak = 0;
+            }
+
+            // 4) Friendly Thumbs Up 👍
+            if (gesture === "thumbs_up") {
+              if (!crackActive && now - lastFriendlyAt > 4500) {
+                lastFriendlyAt = now;
+                setEmotion("love", 2400);
+                if (ttsEnabled) speakReply("Aww, thank you!");
+              }
+              return;
+            }
+
+            // 5) Friendly Wave 👋
+            if (gesture === "paper" && handHistory.length >= 4) {
+              const xs = handHistory.map(h => h.x);
+              if (Math.max(...xs) - Math.min(...xs) > 0.11 && !crackActive && now - lastWaveTriggerAt > 5000) {
+                lastWaveTriggerAt = now;
+                setEmotion("happy", 2600);
+                setChassisOverride(1100, (t) => ({
+                  l: Math.sin(t * 0.014) * 0.4,
+                  r: -Math.sin(t * 0.014) * 0.4,
+                  deg: 145,
+                  label: "WAVE!"
+                }));
+                if (ttsEnabled) speakReply("Hi there!");
+              }
+            }
           }
         } else {
-          drawMiniHandSkeleton(null, "none");
           rudeCandidate = null;
           rudeStreak = 0;
-          camBadge.textContent = "👀 Watching";
         }
       }
     }
@@ -2764,15 +2799,14 @@
       }
       try {
         camStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
+          video: { facingMode: "user", width: { ideal: 240 }, height: { ideal: 180 }, frameRate: { ideal: 15, max: 20 } },
           audio: false
         });
         camVideo.srcObject = camStream;
         await camVideo.play();
         camActive = true;
-        camPip.classList.add("active");
-        camBtn.textContent = "🛑 Stop Camera";
-        statusEl.textContent = "Camera ON • Punch, Finger Gun, Wave & RPS ready!";
+        camBtn.textContent = "🛑 Stop Camera (Hidden)";
+        statusEl.textContent = "Camera ON (Hidden & Optimized)";
         if (!silent) playEmotionSound("listening");
         ensureHandLandmarker();
         requestAnimationFrame(processCameraFrame);
@@ -2788,8 +2822,7 @@
         camStream = null;
       }
       camVideo.srcObject = null;
-      camPip.classList.remove("active");
-      camBtn.textContent = "📷 Start Camera (Gestures & Punch)";
+      camBtn.textContent = "📷 Start Camera (Hidden & Fast)";
       statusEl.textContent = "Camera stopped.";
     }
 
@@ -2814,23 +2847,25 @@
       triggerGunshot(0.22, 0.72, "test");
     };
 
-    // --- Blackjack Mini-Game (Touch + Hands-Free Voice!) ---
+    // --- Voice-Only Fullscreen Blackjack (with Split & Double Down!) ---
     const bjScreen = document.getElementById("bjScreen");
     const bjDealerCardsEl = document.getElementById("bjDealerCards");
-    const bjPlayerCardsEl = document.getElementById("bjPlayerCards");
+    const bjPlayerContainer = document.getElementById("bjPlayerContainer");
     const bjDealerValEl = document.getElementById("bjDealerVal");
     const bjPlayerValEl = document.getElementById("bjPlayerVal");
     const bjStatusEl = document.getElementById("bjStatus");
     const bjScoreEl = document.getElementById("bjScore");
-    const bjHitBtn = document.getElementById("bjHitBtn");
-    const bjStandBtn = document.getElementById("bjStandBtn");
-    const bjDealBtn = document.getElementById("bjDealBtn");
-    const bjExitBtn = document.getElementById("bjExitBtn");
+    const bjVoiceHints = document.getElementById("bjVoiceHints");
 
     const bj = {
-      deck: [], player: [], dealer: [],
-      inProgress: false, revealDealer: false,
-      playerWins: 0, botWins: 0
+      deck: [],
+      dealer: [],
+      hands: [], // [{ cards: [], doubled: false, done: false, label: "" }]
+      activeIdx: 0,
+      inProgress: false,
+      revealDealer: false,
+      playerWins: 0,
+      botWins: 0
     };
 
     function isBlackjackOpen() { return bjScreen.classList.contains("active"); }
@@ -2847,6 +2882,12 @@
       return d;
     }
 
+    function cardBjValue(c) {
+      if (c.r === "A") return 11;
+      if (["K", "Q", "J"].includes(c.r)) return 10;
+      return parseInt(c.r, 10);
+    }
+
     function handTotal(cards) {
       let total = 0, aces = 0;
       for (const c of cards) {
@@ -2856,6 +2897,21 @@
       }
       while (total > 21 && aces > 0) { total -= 10; aces--; }
       return total;
+    }
+
+    function canDoubleDown() {
+      const h = bj.hands[bj.activeIdx];
+      return Boolean(bj.inProgress && h && h.cards.length === 2 && !h.doubled);
+    }
+
+    function canSplit() {
+      const h = bj.hands[0];
+      return Boolean(
+        bj.inProgress &&
+        bj.hands.length === 1 &&
+        h && h.cards.length === 2 &&
+        cardBjValue(h.cards[0]) === cardBjValue(h.cards[1])
+      );
     }
 
     function renderCardEl(c, hidden = false) {
@@ -2873,22 +2929,60 @@
 
     function renderBlackjack() {
       bjDealerCardsEl.innerHTML = "";
-      bjPlayerCardsEl.innerHTML = "";
-
       bj.dealer.forEach((c, idx) => {
         bjDealerCardsEl.appendChild(renderCardEl(c, idx === 1 && !bj.revealDealer));
       });
-      bj.player.forEach(c => bjPlayerCardsEl.appendChild(renderCardEl(c, false)));
 
-      const pVal = handTotal(bj.player);
+      bjPlayerContainer.innerHTML = "";
+      if (bj.hands.length === 1) {
+        const row = document.createElement("div");
+        row.className = "bj-cards";
+        bj.hands[0].cards.forEach(c => row.appendChild(renderCardEl(c, false)));
+        bjPlayerContainer.appendChild(row);
+        bjPlayerValEl.textContent = handTotal(bj.hands[0].cards) + (bj.hands[0].doubled ? " (2×)" : "");
+      } else {
+        const splitWrap = document.createElement("div");
+        splitWrap.className = "bj-split-row";
+        bj.hands.forEach((h, idx) => {
+          const box = document.createElement("div");
+          box.className = "bj-hand-box" + (bj.inProgress && idx === bj.activeIdx ? " active-hand" : "");
+          const lbl = document.createElement("div");
+          lbl.style.cssText = "font-size:10px;font-weight:700;margin-bottom:4px;color:#9ef6ff;";
+          lbl.textContent = `Hand ${idx + 1}: ${handTotal(h.cards)}${h.doubled ? " (2×)" : ""}${h.result ? " · " + h.result : ""}`;
+          const cardsRow = document.createElement("div");
+          cardsRow.className = "bj-cards";
+          h.cards.forEach(c => cardsRow.appendChild(renderCardEl(c, false)));
+          box.appendChild(lbl);
+          box.appendChild(cardsRow);
+          splitWrap.appendChild(box);
+        });
+        bjPlayerContainer.appendChild(splitWrap);
+        bjPlayerValEl.textContent = bj.hands.map((h, i) => `H${i + 1}:${handTotal(h.cards)}`).join(" | ");
+      }
+
       const dVal = bj.revealDealer ? handTotal(bj.dealer) : handTotal([bj.dealer[0]]);
-      bjPlayerValEl.textContent = pVal;
       bjDealerValEl.textContent = bj.revealDealer ? dVal : `${dVal} + ?`;
-      bjScoreEl.textContent = `You ${bj.playerWins} · Tarsier ${bj.botWins}`;
+      bjScoreEl.textContent = `You ${bj.playerWins} · Nori ${bj.botWins}`;
 
-      bjHitBtn.disabled = !bj.inProgress;
-      bjStandBtn.disabled = !bj.inProgress;
-      bjDealBtn.disabled = bj.inProgress;
+      // Show non-clickable valid voice options!
+      const opts = [];
+      if (bj.inProgress) {
+        opts.push({ txt: '🎤 "Hit"', cls: "" });
+        opts.push({ txt: '🎤 "Stand"', cls: "" });
+        if (canDoubleDown()) opts.push({ txt: '🎤 "Double Down"', cls: "" });
+        if (canSplit()) opts.push({ txt: '🎤 "Split"', cls: "" });
+      } else {
+        opts.push({ txt: '🎤 "New Hand"', cls: "" });
+      }
+      opts.push({ txt: '🎤 "Exit"', cls: "exit" });
+
+      bjVoiceHints.innerHTML = "";
+      opts.forEach(o => {
+        const pill = document.createElement("span");
+        pill.className = "bj-opt-pill" + (o.cls ? " " + o.cls : "");
+        pill.textContent = o.txt;
+        bjVoiceHints.appendChild(pill);
+      });
     }
 
     function startBlackjack() {
@@ -2896,100 +2990,176 @@
       if (isTimerActive()) stopTimer();
       rpsState.active = false;
       rpsStatusPill.classList.remove("active");
-      document.body.classList.add("bj-open");
+
+      stageEl.classList.add("bj-open");
       bjScreen.classList.add("active");
+
+      // Automatically put Nori in listening mode!
+      if (!micActive) startMic(true);
+      updateEdgeGlow();
       dealBlackjackHand();
     }
 
     function dealBlackjackHand() {
-      if (bj.deck.length < 15) bj.deck = makeDeck();
-      bj.player = [bj.deck.pop(), bj.deck.pop()];
+      if (bj.deck.length < 18) bj.deck = makeDeck();
       bj.dealer = [bj.deck.pop(), bj.deck.pop()];
+      bj.hands = [{ cards: [bj.deck.pop(), bj.deck.pop()], doubled: false, done: false, result: "" }];
+      bj.activeIdx = 0;
       bj.inProgress = true;
       bj.revealDealer = false;
       playTone(620, 880, 0.08, "triangle", 0, 0.1);
       setEmotion("curious", 0, true);
 
-      const pVal = handTotal(bj.player);
+      const pVal = handTotal(bj.hands[0].cards);
       if (pVal === 21) {
-        bjStand();
+        bjResolveDealer();
         return;
       }
-      bjStatusEl.textContent = 'Your turn — "Hit" or "Stand"';
+      bjStatusEl.textContent = `Listening... Your ${pVal}. Say a valid move!`;
       renderBlackjack();
-      if (ttsEnabled) speakReply(`You have ${pVal}. Hit or stand?`);
+      if (ttsEnabled) speakReply(`You have ${pVal}. Say hit, stand${canDoubleDown() ? ", double down" : ""}${canSplit() ? ", or split" : ""}.`);
+    }
+
+    function advanceOrFinishBj() {
+      if (bj.activeIdx + 1 < bj.hands.length) {
+        bj.activeIdx++;
+        const nextVal = handTotal(bj.hands[bj.activeIdx].cards);
+        bjStatusEl.textContent = `Hand ${bj.activeIdx + 1} (${nextVal}) — Say Hit, Stand, or Double Down`;
+        renderBlackjack();
+        if (ttsEnabled) speakReply(`Hand ${bj.activeIdx + 1}, you have ${nextVal}.`);
+      } else {
+        bjResolveDealer();
+      }
     }
 
     function bjHit() {
       if (!bj.inProgress) return;
-      bj.player.push(bj.deck.pop());
+      const h = bj.hands[bj.activeIdx];
+      h.cards.push(bj.deck.pop());
       playTone(720, 960, 0.07, "sine", 0, 0.1);
-      const pVal = handTotal(bj.player);
-      if (pVal > 21) {
-        bj.inProgress = false;
-        bj.revealDealer = true;
-        bj.botWins++;
-        bjStatusEl.textContent = `💥 Bust (${pVal})! Tarsier wins!`;
-        setEmotion("excited", 0);
-        renderBlackjack();
-        if (ttsEnabled) speakReply(`Bust at ${pVal}! I win!`);
-      } else if (pVal === 21) {
-        bjStand();
+      const val = handTotal(h.cards);
+
+      if (val > 21) {
+        h.done = true;
+        h.result = "BUST";
+        if (bj.activeIdx + 1 < bj.hands.length) {
+          advanceOrFinishBj();
+        } else {
+          bjResolveDealer();
+        }
+      } else if (val === 21) {
+        h.done = true;
+        advanceOrFinishBj();
       } else {
-        bjStatusEl.textContent = `You have ${pVal} — Hit or Stand?`;
+        bjStatusEl.textContent = `${bj.hands.length > 1 ? `Hand ${bj.activeIdx + 1}: ` : ""}You have ${val}`;
         setEmotion("thinking", 0, true);
         renderBlackjack();
-        if (ttsEnabled) speakReply(`${pVal}.`);
+        if (ttsEnabled) speakReply(`${val}.`);
       }
     }
 
     function bjStand() {
       if (!bj.inProgress) return;
+      bj.hands[bj.activeIdx].done = true;
+      advanceOrFinishBj();
+    }
+
+    function bjDoubleDown() {
+      if (!canDoubleDown()) {
+        bjStatusEl.textContent = "Double Down only valid on your first 2 cards!";
+        return;
+      }
+      const h = bj.hands[bj.activeIdx];
+      h.doubled = true;
+      h.cards.push(bj.deck.pop());
+      h.done = true;
+      playTone(820, 1120, 0.09, "triangle", 0, 0.12);
+      const val = handTotal(h.cards);
+      if (val > 21) h.result = "BUST";
+      advanceOrFinishBj();
+    }
+
+    function bjSplit() {
+      if (!canSplit()) {
+        bjStatusEl.textContent = "Split only valid on a matching pair!";
+        return;
+      }
+      const firstPair = bj.hands[0].cards;
+      bj.hands = [
+        { cards: [firstPair[0], bj.deck.pop()], doubled: false, done: false, result: "" },
+        { cards: [firstPair[1], bj.deck.pop()], doubled: false, done: false, result: "" }
+      ];
+      bj.activeIdx = 0;
+      playTone(680, 1020, 0.09, "sine", 0, 0.12);
+      const v1 = handTotal(bj.hands[0].cards);
+      bjStatusEl.textContent = `Split! Playing Hand 1 (${v1})`;
+      renderBlackjack();
+      if (ttsEnabled) speakReply(`Split! Hand 1 has ${v1}.`);
+    }
+
+    function bjResolveDealer() {
       bj.inProgress = false;
       bj.revealDealer = true;
 
-      while (handTotal(bj.dealer) < 17) {
-        bj.dealer.push(bj.deck.pop());
+      const allBusted = bj.hands.every(h => handTotal(h.cards) > 21);
+      if (!allBusted) {
+        while (handTotal(bj.dealer) < 17) {
+          bj.dealer.push(bj.deck.pop());
+        }
       }
 
-      const pVal = handTotal(bj.player);
       const dVal = handTotal(bj.dealer);
+      let netWins = 0;
 
-      if (dVal > 21 || pVal > dVal) {
-        bj.playerWins++;
-        bjStatusEl.textContent = dVal > 21 ? `🏆 Dealer busts (${dVal})! You win!` : `🏆 You win (${pVal} vs ${dVal})!`;
+      bj.hands.forEach((h) => {
+        const pVal = handTotal(h.cards);
+        const stake = h.doubled ? 2 : 1;
+        if (pVal > 21) {
+          h.result = "BUST";
+          bj.botWins += stake;
+          netWins -= stake;
+        } else if (dVal > 21 || pVal > dVal) {
+          h.result = "WIN";
+          bj.playerWins += stake;
+          netWins += stake;
+        } else if (dVal > pVal) {
+          h.result = "LOSE";
+          bj.botWins += stake;
+          netWins -= stake;
+        } else {
+          h.result = "PUSH";
+        }
+      });
+
+      if (netWins > 0) {
+        bjStatusEl.textContent = dVal > 21 ? `🏆 Dealer busts (${dVal})! You win!` : `🏆 You win! (Dealer ${dVal})`;
         setEmotion("sad", 0);
-        if (ttsEnabled) speakReply(`You win, ${pVal} to ${dVal}.`);
-      } else if (dVal > pVal) {
-        bj.botWins++;
-        bjStatusEl.textContent = `🎉 Tarsier wins (${dVal} vs ${pVal})!`;
+        if (ttsEnabled) speakReply(`You win! I had ${dVal}.`);
+      } else if (netWins < 0) {
+        bjStatusEl.textContent = allBusted ? `💥 Bust! Nori wins!` : `🎉 Nori wins with ${dVal}!`;
         setEmotion("excited", 0);
-        if (ttsEnabled) speakReply(`I win, ${dVal} to ${pVal}!`);
+        if (ttsEnabled) speakReply(`I win with ${dVal}!`);
       } else {
-        bjStatusEl.textContent = `🤝 Push! Tie at ${pVal}`;
+        bjStatusEl.textContent = `🤝 Push! Tied at ${dVal}`;
         setEmotion("confused", 0);
-        if (ttsEnabled) speakReply(`Push! We tied at ${pVal}.`);
+        if (ttsEnabled) speakReply(`Push! We tied.`);
       }
       renderBlackjack();
     }
 
     function closeBlackjack() {
       bjScreen.classList.remove("active");
-      document.body.classList.remove("bj-open");
+      stageEl.classList.remove("bj-open");
       setEmotion("idle", 0, true);
     }
 
-    bjHitBtn.onclick = bjHit;
-    bjStandBtn.onclick = bjStand;
-    bjDealBtn.onclick = dealBlackjackHand;
-    bjExitBtn.onclick = closeBlackjack;
     document.getElementById("bjBtn").onclick = () => {
       getAudioCtx();
       panel.classList.remove("open");
       startBlackjack();
     };
 
-    // --- Live Web Scraping Engine (Google News RSS + DuckDuckGo + Wikipedia + Open-Meteo + FX) ---
+    // --- Live Web Scraping Engine ---
     const WMO_DESC = {
       0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
       45: "Foggy", 48: "Foggy", 51: "Light drizzle", 53: "Drizzle", 55: "Dense drizzle",
@@ -3039,14 +3209,12 @@
     async function scrapeDuckDuckGoWeb(query) {
       const md = await fetchWithTimeout(`https://r.jina.ai/https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, 3800, true);
       if (!md || md.length < 80) return "";
-      const cleaned = md.replace(/\s+/g, " ").trim().slice(0, 2200);
-      return `[Scraped Web Results for "${query}"]:\n${cleaned}`;
+      return `[Scraped Web Results for "${query}"]:\n${md.replace(/\s+/g, " ").trim().slice(0, 2200)}`;
     }
 
     async function fetchLiveWebContext(query) {
       const lower = query.toLowerCase();
-      const snippets = [];
-      const sources = [];
+      const snippets = [], sources = [];
 
       if (/\b(weather|temperature|temp|rain|forecast|humidity|hot|cold|climate)\b/i.test(lower)) {
         try {
@@ -3109,7 +3277,6 @@
             sources.push({ title: ddgApiRes.value.AbstractSource || "DuckDuckGo Web", url: ddgApiRes.value.AbstractURL });
           }
         }
-
         if (wikiRes.status === "fulfilled" && wikiRes.value?.query?.search?.length) {
           try {
             const titles = wikiRes.value.query.search.map(r => r.title).slice(0, 2);
@@ -3134,6 +3301,15 @@
     function tryLocalCommand(cmdText) {
       const lower = cmdText.toLowerCase().trim();
 
+      if (adjustOverlay.classList.contains("active") && /\b(done|save|finish|stop adjust|exit adjust)\b/i.test(lower)) {
+        stopAdjustMode();
+        return true;
+      }
+      if (/\b(adjust\s+(?:the\s+)?screen|resize\s+(?:the\s+)?screen|screen\s+size|set\s+screen)\b/i.test(lower)) {
+        startAdjustMode();
+        return true;
+      }
+
       if (crackActive && /\b(sorry|heal|fix(?: the)? screen|my bad)\b/i.test(lower)) {
         clearCracks();
         setEmotion("happy", 2400);
@@ -3144,9 +3320,11 @@
       }
 
       if (isBlackjackOpen()) {
+        if (/\b(double\s*down|double)\b/i.test(lower)) { bjDoubleDown(); return true; }
+        if (/\bsplit\b/i.test(lower)) { bjSplit(); return true; }
         if (/\b(hit|card|another)\b/i.test(lower)) { bjHit(); return true; }
         if (/\b(stand|stay|hold)\b/i.test(lower)) { bjStand(); return true; }
-        if (/\b(deal|new hand|again|restart)\b/i.test(lower)) { dealBlackjackHand(); return true; }
+        if (/\b(deal|new\s*hand|play\s*again|again|next\s*hand|restart)\b/i.test(lower)) { dealBlackjackHand(); return true; }
         if (/\b(exit|close|quit|stop)\b/i.test(lower)) { closeBlackjack(); return true; }
       }
 
@@ -3166,7 +3344,7 @@
         return true;
       }
 
-      if (/\b(start talking|talk to me|talk in words|speak to me|speak in words|use (?:your )?words|use (?:your )?voice|voice on|speak now|you can talk|talk now|speak mode|say words|turn voice on)\b/i.test(lower)) {
+      if (/\b(start talking|talk to me|talk in words|speak to me|speak in words|use (?:your )?words|use (?:your )?voice|voice on|speak now|you can talk|talk now|speak mode|say words|turn voice on|^talk$)\b/i.test(lower)) {
         setVoiceReplyMode(true, true);
         statusEl.textContent = "Mode: Talking in Words ON";
         return true;
@@ -3185,11 +3363,11 @@
         stopCamera();
         return true;
       }
-      if (/\b(play|start|let'?s play)\s+(?:rock\s*paper\s*scissors?|rps)\b|^(?:rock\s*paper\s*scissors?)$/i.test(lower)) {
+      if (/\b(?:play|start|let'?s\s+play)?\s*rock\s*paper\s*scissors?\b|\bplay\s+rps\b/i.test(lower)) {
         startRpsGame();
         return true;
       }
-      if (/\b(play|start|let'?s play|open)\s+blackjack\b|^blackjack$/i.test(lower)) {
+      if (/\b(?:play|start|let'?s\s+play|open)?\s*black\s*jack\b/i.test(lower)) {
         startBlackjack();
         return true;
       }
@@ -3257,7 +3435,6 @@
           maxOutputTokens: 420
         }
       };
-      // Only use googleSearch tool without conflicting thinkingConfig
       if (useSearch) body.tools = [{ googleSearch: {} }];
 
       const res = await fetch(url, {
@@ -3275,12 +3452,16 @@
     }
 
     async function askRobotAI(rawInput) {
-      const userText = stripTarsierPrefix(rawInput);
+      const userText = stripNoriPrefix(rawInput);
       if (!userText) return;
 
       if (tryLocalCommand(userText)) return;
 
-      const apiKey = apiKeyInput.value.trim().replace(/^["']|["']$/g, "");
+      const apiKey = getSavedApiKey();
+      if (!apiKey) {
+        openApiKeyModal();
+      }
+
       isThinking = true;
       setEmotion("thinking", 0);
       heardText.textContent = "Verifying on web...";
@@ -3305,12 +3486,12 @@
         nowLocal = new Date().toLocaleString();
       }
 
-      const sys = `You are Tarsier, a cute smart desk robot.
+      const sys = `You are Nori, a cute smart desk robot.
 Current local date/time: ${nowLocal}.
 
 STRICT ACCURACY & VERIFICATION RULES:
 - For ANY factual question, release date, news, sports, prices, weather, or current info, you MUST run the googleSearch tool AND cross-check with [LIVE SCRAPED WEB DATA] if provided.
-- NEVER guess, fabricate, or rely on outdated training memory for dates/facts! If search returns a newer date or update (e.g. a delayed release date), ALWAYS use the latest verified date.
+- NEVER guess, fabricate, or rely on outdated training memory for dates/facts! Always use the latest verified information.
 - If neither Google Search nor scraped web data verifies a fact, honestly say you could not verify the latest information.
 
 Start your reply with EXACTLY one plain tag on the first line (NO asterisks, NO bold, NO backticks around the tag):
@@ -3340,13 +3521,10 @@ CRITICAL rules:
       for (const model of GEMINI_MODELS) {
         try {
           let json;
-          let searchSupported = true;
           try {
             json = await callGeminiModel(model, apiKey, sys, requestContents, true);
           } catch (searchErr) {
             if (/API key not valid|API_KEY_INVALID/i.test(searchErr.message)) throw searchErr;
-            // Only fallback to no-search if we actually have scraped live data OR it's clearly a non-tool error
-            searchSupported = false;
             json = await callGeminiModel(model, apiKey, sys, requestContents, false);
           }
 
@@ -3428,7 +3606,7 @@ CRITICAL rules:
       if (looksLikeQuestion) {
         const msg = live.text
           ? live.text.replace(/\[[^\]]+\]:\s*/g, "").slice(0, 420)
-          : "Paste your Gemini API key in settings so I can Google and verify any question!";
+          : "Paste your Gemini API key so I can Google and verify any question!";
         playRobotChirp(live.text ? "happy" : "confused");
         showAnswerCard(msg, Boolean(live.text), text, live.sources || [], live.text ? "Scraped Web · Verified" : "Unverified");
         if (ttsEnabled) speakSpeech(msg);
@@ -3475,37 +3653,39 @@ CRITICAL rules:
     document.getElementById("sendChatBtn").onclick = submitTextChat;
     textChatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitTextChat(); });
 
-    // --- Wake-Word ("Tarsier") Speech Recognition ---
+    // --- Alexa-Style Wake-Word ("Nori") Speech Recognition ---
     let wakeTimer = null, micActive = false, rec = null, fatalMicError = false, quickRestartCount = 0, lastEndTime = 0;
     let armedUntil = 0;
 
-    const TARSIER_HEAD_RE = /^\s*(?:tarsier's|tarsiers|tarsier|tarzier|tarcier|tarsia|tarzia|tarcia|tarshia|tarsiya|tarsiere|tarseer|tarsir|tarsear|tercier|tarsus|tasha|tars\s+(?:ear|here|year|sir|sear)|tar\s+(?:sear|here|year|sir|see\s+her)|star\s+sear)\b[\s,.:;!?-]*(.*)$/i;
+    // Matches "Nori" & common speech-to-text phonetic variants ("hey nori", "nora", "nory", "lori", "nuri", "noor", etc.)
+    const NORI_HEAD_RE = /^\s*(?:(?:hey|ok|okay|hi)\s+)?(?:nori's|noris|nori|nory|nora|norah|noorie|noor|nuri|norry|norie|nauri|lori|laurie|maury|no\s+re|know\s+re)\b[\s,.:;!?-]*(.*)$/i;
 
-    function stripTarsierPrefix(txt) {
-      const m = txt.match(TARSIER_HEAD_RE);
+    function stripNoriPrefix(txt) {
+      const m = txt.match(NORI_HEAD_RE);
       return m ? m[1].trim() : txt.trim();
     }
 
-    function extractTarsierFromAlternatives(resultObj) {
+    function extractNoriFromAlternatives(resultObj) {
       for (let k = 0; k < resultObj.length; k++) {
         const alt = (resultObj[k].transcript || "").trim();
-        const m = alt.match(TARSIER_HEAD_RE);
+        const m = alt.match(NORI_HEAD_RE);
         if (m) return { full: alt, cmd: m[1].trim() };
       }
       return null;
     }
 
-    function wakeAssistant(t = "Yes?") {
+    function wakeAssistant(t = "Listening...", stayArmedMs = 8000) {
       if (isRobotSpeaking || isThinking || isTimerActive()) return;
+      armedUntil = Math.max(armedUntil, performance.now() + stayArmedMs);
       heardText.textContent = t;
-      showVoiceBar(3000);
-      if (emotion === "idle" || emotion === "sleepy") setEmotion("listening", 0);
+      showVoiceBar(stayArmedMs);
+      if (emotion !== "listening") setEmotion("listening", 0);
       clearTimeout(wakeTimer);
       wakeTimer = setTimeout(() => {
-        if (emotion === "listening" && !isThinking && performance.now() > armedUntil) {
+        if (emotion === "listening" && !isThinking && !isBlackjackOpen() && performance.now() >= armedUntil) {
           setEmotion("idle", 0, true);
         }
-      }, 3000);
+      }, stayArmedMs + 200);
     }
 
     function stopMic(msg = "Mic stopped.") {
@@ -3517,7 +3697,7 @@ CRITICAL rules:
         try { rec.stop(); } catch (_) {}
         rec = null;
       }
-      document.getElementById("micBtn").textContent = '🎤 Start Mic (Say "Tarsier ...")';
+      document.getElementById("micBtn").textContent = '🎤 Start Mic (Say "Nori ...")';
       statusEl.textContent = msg;
       if (!isTimerActive()) setEmotion("idle", 0, true);
     }
@@ -3530,14 +3710,14 @@ CRITICAL rules:
         return;
       }
       if (!window.isSecureContext) {
-        statusEl.textContent = "Warning: Use HTTPS or localhost so browser remembers mic permission.";
+        statusEl.textContent = "Warning: Use HTTPS so browser remembers mic permission.";
       }
 
       fatalMicError = false;
       quickRestartCount = 0;
       micActive = true;
       document.getElementById("micBtn").textContent = "🛑 Stop Mic";
-      statusEl.textContent = 'Listening • Say "Tarsier ..."';
+      statusEl.textContent = 'Listening • Say "Nori ..."';
 
       rec = new SR();
       rec.continuous = true;
@@ -3556,9 +3736,19 @@ CRITICAL rules:
           const primaryTxt = (res[0].transcript || "").trim();
           if (!primaryTxt) continue;
 
+          // Blackjack stays in continuous listening mode — accept voice moves directly!
           if (isBlackjackOpen() && res.isFinal) {
-            if (/^(?:hit|card|hit me|stand|stay|deal|new hand|play again|exit|close|quit)$/i.test(primaryTxt)) {
-              tryLocalCommand(primaryTxt);
+            const bjCmd = stripNoriPrefix(primaryTxt);
+            if (/^(?:hit|card|hit me|stand|stay|hold|double\s*down|double|split|deal|new\s*hand|play\s*again|again|next\s*hand|exit|close|quit|stop)$/i.test(bjCmd)) {
+              tryLocalCommand(bjCmd);
+              continue;
+            }
+          }
+
+          if (adjustOverlay.classList.contains("active") && res.isFinal) {
+            const adjCmd = stripNoriPrefix(primaryTxt);
+            if (/^(?:done|save|finish|stop|exit)$/i.test(adjCmd)) {
+              stopAdjustMode();
               continue;
             }
           }
@@ -3579,12 +3769,12 @@ CRITICAL rules:
             continue;
           }
 
-          const matched = extractTarsierFromAlternatives(res);
+          const matched = extractNoriFromAlternatives(res);
           const isArmed = performance.now() < armedUntil;
 
           if (!matched && !isArmed) {
             if (res.isFinal) {
-              statusEl.textContent = `Heard "${primaryTxt.slice(0, 34)}" (start with "Tarsier")`;
+              statusEl.textContent = `Heard "${primaryTxt.slice(0, 32)}" (say "Nori")`;
             }
             continue;
           }
@@ -3592,17 +3782,16 @@ CRITICAL rules:
           micLevel = 0.85;
 
           if (!res.isFinal) {
-            wakeAssistant(matched ? matched.full : primaryTxt);
+            wakeAssistant(matched ? matched.full : primaryTxt, 8000);
           } else {
             const cmdText = matched ? matched.cmd : primaryTxt;
             if (!cmdText) {
-              armedUntil = performance.now() + 6000;
-              wakeAssistant("Tarsier listening...");
-              statusEl.textContent = "Tarsier heard! Speak your question...";
+              wakeAssistant("Nori listening...", 8000);
+              statusEl.textContent = "Nori listening! Speak your command...";
             } else {
               armedUntil = 0;
               heardText.textContent = matched ? matched.full : cmdText;
-              showVoiceBar(3000);
+              showVoiceBar(2800);
               askRobotAI(cmdText);
             }
           }
@@ -3615,7 +3804,7 @@ CRITICAL rules:
           stopMic("Mic permission blocked. Allow mic in browser settings.");
         } else if (ev.error === "audio-capture") {
           fatalMicError = true;
-          stopMic("No microphone found or mic is in use by another app.");
+          stopMic("No microphone found or mic is in use.");
         } else if (ev.error !== "no-speech" && ev.error !== "aborted") {
           statusEl.textContent = "Speech err: " + ev.error;
         }
@@ -3628,15 +3817,15 @@ CRITICAL rules:
         else quickRestartCount = 0;
         lastEndTime = now;
 
-        if (quickRestartCount >= 4) {
-          stopMic("Mic paused (browser kept stopping). Tap Start Mic again.");
+        if (quickRestartCount >= 5) {
+          stopMic("Mic paused. Tap Start Mic again.");
           return;
         }
         setTimeout(() => {
           if (micActive && !fatalMicError && rec) {
             try { rec.start(); } catch (_) {}
           }
-        }, 500);
+        }, 450);
       };
 
       try {
@@ -3656,6 +3845,10 @@ CRITICAL rules:
 
     window.addEventListener("load", () => {
       requestScreenWakeLock();
+      // Open small API key paste window if no key is saved yet
+      if (!getSavedApiKey()) {
+        openApiKeyModal();
+      }
       if (navigator.permissions && navigator.permissions.query) {
         navigator.permissions.query({ name: "microphone" }).then((perm) => {
           if (perm.state === "granted") startMic(true);
@@ -3663,31 +3856,50 @@ CRITICAL rules:
       }
     });
 
-    // --- Arduino USB & BLE ---
-    let serialWriter = null, bleChar = null;
-    async function sendToArduino(c) {
-      const d = new TextEncoder().encode(c + "\n");
-      if (serialWriter) await serialWriter.write(d).catch(() => {});
-      if (bleChar) await bleChar.writeValue(d).catch(() => {});
+    // --- MIT App Inventor & Android Classic Bluetooth Bridge (Arduino Uno Protocol) ---
+    // Sends: M,<left>,<right> (-100..100), S (stop), H,<angle> (10..170 fixed per emotion)
+    let lastServoSent = -1;
+    let wasMoving = false;
+    let toggleTick = false;
+    const cmdQueue = [];
+
+    function queueRobotCmd(cmd) {
+      if (cmdQueue.length >= 4) cmdQueue.shift();
+      cmdQueue.push(cmd);
     }
-    document.getElementById("usbBtn").onclick = async () => {
-      try {
-        const p = await navigator.serial.requestPort();
-        await p.open({ baudRate: 9600 });
-        serialWriter = p.writable.getWriter();
-        statusEl.textContent = "USB connected!";
-        playEmotionSound("happy");
-      } catch (e) { statusEl.textContent = "USB failed: " + e.message; }
-    };
-    document.getElementById("bleBtn").onclick = async () => {
-      try {
-        const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ["0000ffe0-0000-1000-8000-00805f9b34fb"] });
-        const srv = await dev.gatt.connect(), svc = await srv.getPrimaryService("0000ffe0-0000-1000-8000-00805f9b34fb");
-        bleChar = await svc.getCharacteristic("0000ffe1-0000-1000-8000-00805f9b34fb");
-        statusEl.textContent = "BLE connected!";
-        playEmotionSound("happy");
-      } catch (e) { statusEl.textContent = "BLE failed: " + e.message; }
-    };
+
+    // 1) Sample chassis state every 100ms
+    setInterval(() => {
+      const leftSpeed = Math.round(Math.max(-1, Math.min(1, chassis.wheelL)) * 100);
+      const rightSpeed = Math.round(Math.max(-1, Math.min(1, chassis.wheelR)) * 100);
+
+      if (Math.abs(leftSpeed) > 5 || Math.abs(rightSpeed) > 5) {
+        queueRobotCmd("M," + leftSpeed + "," + rightSpeed);
+        wasMoving = true;
+      } else if (wasMoving) {
+        queueRobotCmd("S");
+        wasMoving = false;
+      }
+
+      // Servo ONLY moves when emotion changes to its new fixed degree!
+      if (chassis.servoDeg !== lastServoSent) {
+        lastServoSent = chassis.servoDeg;
+        queueRobotCmd("H," + chassis.servoDeg);
+      }
+    }, 100);
+
+    // 2) Send 1 command every 50ms so M and H never overwrite each other in App Inventor
+    setInterval(() => {
+      if (!cmdQueue.length) return;
+      const cmd = cmdQueue.shift();
+
+      if (window.AppInventor && window.AppInventor.setWebViewString) {
+        toggleTick = !toggleTick;
+        window.AppInventor.setWebViewString(cmd + (toggleTick ? " " : ""));
+      } else if (window.Android && window.Android.send) {
+        window.Android.send(cmd + "\n");
+      }
+    }, 50);
   </script>
 </body>
 </html>
